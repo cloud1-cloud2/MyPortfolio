@@ -1,0 +1,23 @@
+﻿# Gradle
+.gradle/
+**/build/
+
+# Kotlin caches
+.kotlin/
+
+# Node.js
+node_modules/
+
+# IDE
+.idea/
+*.iml
+
+# Local configuration
+local.properties
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
