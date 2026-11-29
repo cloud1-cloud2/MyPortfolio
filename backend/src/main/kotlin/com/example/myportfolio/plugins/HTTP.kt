@@ -12,6 +12,11 @@ fun Application.configureHTTP() {
         allowHost("localhost:8080", schemes = listOf("http"))
         allowHost("127.0.0.1:8080", schemes = listOf("http"))
 
+        allowHost(
+            "22f65dbe.myportfolio-998.pages.dev",
+            schemes = listOf("https")
+        )
+
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
         allowMethod(HttpMethod.Put)
