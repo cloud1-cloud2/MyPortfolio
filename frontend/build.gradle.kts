@@ -1,10 +1,47 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.buildkonfig)
+}
+
+// 根据本次 Gradle 请求的任务选择环境
+val isProductionBuild = gradle.startParameter.taskNames.any { taskName ->
+    taskName.contains("Production", ignoreCase = true) ||
+        taskName.contains("Distribution", ignoreCase = true)
+}
+
+val buildKonfigFlavor = if (isProductionBuild) "release" else "dev"
+
+extra["buildkonfig.flavor"] = buildKonfigFlavor
+
+logger.lifecycle("BuildKonfig flavor: $buildKonfigFlavor")
+
+buildkonfig {
+    packageName = "com.example.myportfolio.config"
+
+    // 基础配置：默认使用开发环境
+    defaultConfigs {
+        buildConfigField(STRING, "BASE_URL", "http://localhost:8082")
+    }
+
+    // 开发环境
+    defaultConfigs("dev") {
+        buildConfigField(STRING, "BASE_URL", "http://localhost:8082")
+    }
+
+    // 生产环境
+    defaultConfigs("release") {
+        buildConfigField(
+            STRING,
+            "BASE_URL",
+            "https://myportfolio-api-f9c6.onrender.com"
+        )
+    }
 }
 
 @OptIn(ExperimentalWasmDsl::class)
