@@ -46,8 +46,4 @@ class ArticleViewModel(
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        repository.close()
-    }
 }

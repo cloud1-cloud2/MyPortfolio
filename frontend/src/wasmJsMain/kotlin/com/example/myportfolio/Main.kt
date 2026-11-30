@@ -1,11 +1,9 @@
 
 package com.example.myportfolio
 
-import com.example.myportfolio.config.ApiConfig
+import androidx.compose.runtime.DisposableEffect
 import com.example.myportfolio.ui.projects.ProjectsUiState
-import com.example.myportfolio.data.repository.ProjectRepository
 import com.example.myportfolio.ui.projects.ProjectViewModel
-import com.example.myportfolio.data.repository.ArticleRepository
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +29,7 @@ import kotlinx.browser.document
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myportfolio.ui.articles.ArticleViewModel
+import com.example.myportfolio.data.AppContainer
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -45,18 +44,24 @@ fun main() {
 private fun PortfolioApp() {
     var selectedPage by remember { mutableStateOf("Home") }
 
-    val articleViewModel: ArticleViewModel = viewModel {
-        ArticleViewModel(
-            repository = ArticleRepository(ApiConfig.BASE_URL)        )
+    val appContainer = remember {
+        AppContainer()
     }
 
+    DisposableEffect(appContainer) {
+        onDispose {
+            appContainer.close()
+        }
+    }
+
+    val articleViewModel: ArticleViewModel = viewModel {
+        ArticleViewModel(repository = appContainer.articleRepository)
+    }
     val articlesUiState by articleViewModel.uiState.collectAsState()
 
     val projectViewModel: ProjectViewModel = viewModel {
-        ProjectViewModel(
-            repository = ProjectRepository(ApiConfig.BASE_URL)        )
+        ProjectViewModel(repository = appContainer.projectRepository)
     }
-
     val projectsUiState by projectViewModel.uiState.collectAsState()
 
     var refreshKey by remember {
