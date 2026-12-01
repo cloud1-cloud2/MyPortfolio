@@ -9,11 +9,13 @@ import io.ktor.server.plugins.cors.routing.CORS
 
 fun Application.configureHTTP() {
     install(CORS) {
+        // Local development
         allowHost("localhost:8080", schemes = listOf("http"))
         allowHost("127.0.0.1:8080", schemes = listOf("http"))
 
+        // Cloudflare Pages production
         allowHost(
-            "22f65dbe.myportfolio-998.pages.dev",
+            "myportfolio-998.pages.dev",
             schemes = listOf("https")
         )
 
