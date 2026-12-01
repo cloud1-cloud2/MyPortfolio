@@ -1,4 +1,4 @@
-package com.example.myportfolio
+package com.example.myportfolio.model
 
 import kotlinx.serialization.Serializable
 
@@ -9,12 +9,4 @@ data class ArticleSummary(
     val slug: String,
     val summary: String,
     val publishedAt: String
-)
-
-@Serializable
-data class ProjectSummary(
-    val id: Long,
-    val title: String,
-    val description: String,
-    val url: String?
 )

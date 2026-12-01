@@ -1,3 +1,4 @@
+
 [versions]
 kotlin = "2.4.21"
 compose-multiplatform = "1.12.2"
@@ -5,6 +6,10 @@ ktor = "3.3.2"
 logback = "1.5.20"
 lifecycle = "2.9.6"
 buildkonfig = "0.24.1"
+exposed = "1.6.1"
+postgresql = "42.7.15"
+hikaricp = "7.1.0"
+kotlinx-coroutines = "1.10.2"
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -32,5 +37,14 @@ ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 
 # Kotlinx JSON serialization for multiplatform
 ktor-serialization-kotlinx-json-mpp = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+
+# Database
+exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
+exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
+exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
+
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }

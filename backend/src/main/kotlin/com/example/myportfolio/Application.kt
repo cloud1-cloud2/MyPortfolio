@@ -1,14 +1,21 @@
 
 package com.example.myportfolio
 
+import com.example.myportfolio.database.DatabaseFactory
+import com.example.myportfolio.database.DatabaseSchema
 import com.example.myportfolio.plugins.configureHTTP
 import com.example.myportfolio.plugins.configureSerialization
+import com.example.myportfolio.repository.PostgresArticleRepository
+import com.example.myportfolio.repository.PostgresProjectRepository
+import com.example.myportfolio.routes.articleRoutes
+import com.example.myportfolio.routes.healthRoutes
+import com.example.myportfolio.routes.projectRoutes
+import com.example.myportfolio.service.ArticleService
+import com.example.myportfolio.service.ProjectService
 import io.ktor.server.application.Application
-import io.ktor.server.application.call
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.response.respond
-import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 
 fun main() {
@@ -27,41 +34,26 @@ fun Application.module() {
     configureHTTP()
     configureSerialization()
 
+    val database = DatabaseFactory.connect()
+
+    environment.monitor.subscribe(ApplicationStopped) {
+        DatabaseFactory.close()
+    }
+
+    DatabaseSchema.initialize(database)
+
+    // Article: PostgreSQL
+    val articleRepository = PostgresArticleRepository(database)
+
+    // Project: PostgreSQL
+    val projectRepository = PostgresProjectRepository(database)
+
+    val articleService = ArticleService(articleRepository)
+    val projectService = ProjectService(projectRepository)
+
     routing {
-        get("/health") {
-            call.respond(
-                mapOf(
-                    "status" to "ok",
-                    "service" to "myportfolio-api"
-                )
-            )
-        }
-
-        get("/api/articles") {
-            call.respond(
-                listOf(
-                    ArticleSummary(
-                        id = 1,
-                        title = "Welcome to MyPortfolio",
-                        slug = "welcome",
-                        summary = "The first sample article.",
-                        publishedAt = "2026-11-28"
-                    )
-                )
-            )
-        }
-
-        get("/api/projects") {
-            call.respond(
-                listOf(
-                    ProjectSummary(
-                        id = 1,
-                        title = "My first project",
-                        description = "A placeholder portfolio project.",
-                        url = null
-                    )
-                )
-            )
-        }
+        healthRoutes()
+        articleRoutes(articleService)
+        projectRoutes(projectService)
     }
 }
