@@ -3,8 +3,9 @@ package com.example.myportfolio.ui.articles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myportfolio.data.remote.ApiResult
 import com.example.myportfolio.data.repository.ArticleRepository
-import kotlinx.coroutines.CancellationException
+import com.example.myportfolio.ui.common.toMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,17 +28,19 @@ class ArticleViewModel(
             )
 
             try {
-                val articles = repository.getArticles()
+                when (val result = repository.getArticles()) {
+                    is ApiResult.Success -> {
+                        _uiState.value = ArticlesUiState(
+                            articles = result.data
+                        )
+                    }
 
-                _uiState.value = ArticlesUiState(
-                    articles = articles
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                _uiState.value = _uiState.value.copy(
-                    errorMessage = e.message ?: "Unknown error"
-                )
+                    is ApiResult.Failure -> {
+                        _uiState.value = _uiState.value.copy(
+                            errorMessage = result.error.toMessage()
+                        )
+                    }
+                }
             } finally {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false
@@ -45,5 +48,4 @@ class ArticleViewModel(
             }
         }
     }
-
 }
