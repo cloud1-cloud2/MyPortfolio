@@ -1,3 +1,4 @@
+
 package com.example.myportfolio.model
 
 import kotlinx.serialization.Serializable
@@ -8,5 +9,6 @@ data class ArticleSummary(
     val title: String,
     val slug: String,
     val summary: String,
-    val publishedAt: String
+    val status: String,
+    val publishedAt: String?
 )

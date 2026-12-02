@@ -1,13 +1,18 @@
 
 package com.example.myportfolio
 
+import com.example.myportfolio.auth.AdminAuthConfig
+import com.example.myportfolio.auth.AdminAuthService
+import com.example.myportfolio.auth.JwtService
 import com.example.myportfolio.database.DatabaseFactory
 import com.example.myportfolio.database.DatabaseSchema
 import com.example.myportfolio.plugins.configureHTTP
+import com.example.myportfolio.plugins.configureSecurity
 import com.example.myportfolio.plugins.configureSerialization
 import com.example.myportfolio.repository.PostgresArticleRepository
 import com.example.myportfolio.repository.PostgresProjectRepository
 import com.example.myportfolio.routes.articleRoutes
+import com.example.myportfolio.routes.authRoutes
 import com.example.myportfolio.routes.healthRoutes
 import com.example.myportfolio.routes.projectRoutes
 import com.example.myportfolio.service.ArticleService
@@ -34,6 +39,14 @@ fun Application.module() {
     configureHTTP()
     configureSerialization()
 
+    // Authentication
+    val authConfig = AdminAuthConfig.fromEnvironment()
+    configureSecurity(authConfig)
+
+    val jwtService = JwtService(authConfig)
+    val authService = AdminAuthService(authConfig, jwtService)
+
+    // Database
     val database = DatabaseFactory.connect()
 
     environment.monitor.subscribe(ApplicationStopped) {
@@ -53,6 +66,7 @@ fun Application.module() {
 
     routing {
         healthRoutes()
+        authRoutes(authService)
         articleRoutes(articleService)
         projectRoutes(projectService)
     }
