@@ -1,3 +1,4 @@
+
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 
@@ -24,17 +25,25 @@ logger.lifecycle("BuildKonfig flavor: $buildKonfigFlavor")
 buildkonfig {
     packageName = "com.example.myportfolio.config"
 
-    // 基础配置：默认使用开发环境
+    // 基础配置：使用生产后端
     defaultConfigs {
-        buildConfigField(STRING, "BASE_URL", "http://localhost:8082")
+        buildConfigField(
+            STRING,
+            "BASE_URL",
+            "https://myportfolio-api-f9c6.onrender.com"
+        )
     }
 
-    // 开发环境
+    // 开发环境：本地前端连接生产后端
     defaultConfigs("dev") {
-        buildConfigField(STRING, "BASE_URL", "http://localhost:8082")
+        buildConfigField(
+            STRING,
+            "BASE_URL",
+            "https://myportfolio-api-f9c6.onrender.com"
+        )
     }
 
-    // 生产环境
+    // 生产环境：连接生产后端
     defaultConfigs("release") {
         buildConfigField(
             STRING,

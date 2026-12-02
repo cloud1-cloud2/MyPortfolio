@@ -1,37 +1,52 @@
 
 package com.example.myportfolio
 
-import androidx.compose.runtime.DisposableEffect
-import com.example.myportfolio.ui.projects.ProjectsUiState
-import com.example.myportfolio.ui.projects.ProjectViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
-import com.example.myportfolio.ui.articles.ArticlesUiState
-import kotlinx.browser.document
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.myportfolio.ui.articles.ArticleViewModel
 import com.example.myportfolio.data.AppContainer
+import com.example.myportfolio.data.remote.BrowserSessionTokenStorage
+import com.example.myportfolio.ui.articles.ArticleViewModel
+import com.example.myportfolio.ui.articles.ArticlesUiState
+import com.example.myportfolio.ui.admin.AdminArticlesPage
+import com.example.myportfolio.ui.admin.AdminArticlesViewModel
+import com.example.myportfolio.ui.admin.AdminArticleDetailUiState
+import com.example.myportfolio.ui.admin.AdminArticleDetailViewModel
+import com.example.myportfolio.ui.admin.AdminArticleCreateUiState
+import com.example.myportfolio.ui.admin.AdminArticleCreateViewModel
+import com.example.myportfolio.ui.admin.AdminArticleCreatePage
+import com.example.myportfolio.ui.admin.AdminArticleEditUiState
+import com.example.myportfolio.ui.admin.AdminArticleEditViewModel
+import com.example.myportfolio.ui.admin.AdminArticleEditPage
+import com.example.myportfolio.ui.admin.AdminLoginPage
+import com.example.myportfolio.ui.admin.AuthViewModel
+import com.example.myportfolio.ui.projects.ProjectViewModel
+import com.example.myportfolio.ui.projects.ProjectsUiState
+import kotlinx.browser.document
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main() {
     ComposeViewport(document.body!!) {
         MaterialTheme {
@@ -44,8 +59,18 @@ fun main() {
 private fun PortfolioApp() {
     var selectedPage by remember { mutableStateOf("Home") }
 
+    var selectedAdminSection by remember {
+        mutableStateOf("list")
+    }
+
+    var selectedAdminArticleId by remember {
+        mutableStateOf<Long?>(null)
+    }
+
     val appContainer = remember {
-        AppContainer()
+        AppContainer(
+            tokenStorage = BrowserSessionTokenStorage()
+        )
     }
 
     DisposableEffect(appContainer) {
@@ -54,31 +79,139 @@ private fun PortfolioApp() {
         }
     }
 
+    // Public articles
     val articleViewModel: ArticleViewModel = viewModel {
-        ArticleViewModel(repository = appContainer.articleRepository)
+        ArticleViewModel(
+            repository = appContainer.articleRepository
+        )
     }
     val articlesUiState by articleViewModel.uiState.collectAsState()
 
+    // Admin articles
+    val adminArticlesViewModel: AdminArticlesViewModel = viewModel {
+        AdminArticlesViewModel(
+            repository = appContainer.articleRepository
+        )
+    }
+    val adminArticlesUiState by adminArticlesViewModel.uiState.collectAsState()
+
+    // Admin article detail
+    val adminArticleDetailViewModel: AdminArticleDetailViewModel = viewModel {
+        AdminArticleDetailViewModel(
+            repository = appContainer.articleRepository
+        )
+    }
+    val adminArticleDetailUiState by
+        adminArticleDetailViewModel.uiState.collectAsState()
+
+    // Admin article creation
+    val adminArticleCreateViewModel: AdminArticleCreateViewModel = viewModel {
+        AdminArticleCreateViewModel(
+            repository = appContainer.articleRepository
+        )
+    }
+    val adminArticleCreateUiState by
+        adminArticleCreateViewModel.uiState.collectAsState()
+
+    // Admin article editing
+    val adminArticleEditViewModel: AdminArticleEditViewModel = viewModel {
+        AdminArticleEditViewModel(
+            repository = appContainer.articleRepository
+        )
+    }
+    val adminArticleEditUiState by
+        adminArticleEditViewModel.uiState.collectAsState()
+
+    // Projects
     val projectViewModel: ProjectViewModel = viewModel {
-        ProjectViewModel(repository = appContainer.projectRepository)
+        ProjectViewModel(
+            repository = appContainer.projectRepository
+        )
     }
     val projectsUiState by projectViewModel.uiState.collectAsState()
+
+    // Authentication
+    val authViewModel: AuthViewModel = viewModel {
+        AuthViewModel(
+            authRepository = appContainer.authRepository,
+            authEventManager = appContainer.authEventManager
+        )
+    }
+    val authUiState by authViewModel.uiState.collectAsState()
 
     var refreshKey by remember {
         mutableStateOf(0)
     }
 
-    LaunchedEffect(selectedPage, refreshKey) {
+    // Load data when entering the corresponding page
+    LaunchedEffect(
+        selectedPage,
+        selectedAdminSection,
+        authUiState.isLoggedIn,
+        refreshKey,
+        selectedAdminArticleId
+    ) {
         when (selectedPage) {
-            "Articles" -> articleViewModel.loadArticles()
-            "Projects" -> projectViewModel.loadProjects()
+            "Articles" -> {
+                articleViewModel.loadArticles()
+            }
+
+            "Projects" -> {
+                projectViewModel.loadProjects()
+            }
+
+            "Admin" -> {
+                if (authUiState.isLoggedIn) {
+                    when (selectedAdminSection) {
+                        "list" -> {
+                            adminArticlesViewModel.loadArticles()
+                        }
+
+                        "detail" -> {
+                            selectedAdminArticleId?.let { id ->
+                                adminArticleDetailViewModel.loadArticle(id)
+                            }
+                        }
+
+                        "create" -> {
+                            // No data loading required.
+                        }
+
+                        "edit" -> {
+                            selectedAdminArticleId?.let { id ->
+                                adminArticleEditViewModel.loadArticle(id)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    // Return to article list after successful update
+    LaunchedEffect(adminArticleEditUiState.isUpdated) {
+        if (adminArticleEditUiState.isUpdated) {
+            selectedAdminArticleId = null
+            selectedAdminSection = "list"
+            refreshKey++
+        }
+    }
+
+    // Reset admin navigation after logout or session expiration
+    LaunchedEffect(authUiState.isLoggedIn) {
+        if (!authUiState.isLoggedIn) {
+            selectedAdminArticleId = null
+            selectedAdminSection = "list"
+        }
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -94,7 +227,11 @@ private fun PortfolioApp() {
                 onHome = { selectedPage = "Home" },
                 onArticles = { selectedPage = "Articles" },
                 onProjects = { selectedPage = "Projects" },
-                onAdmin = { selectedPage = "Admin" }
+                onAdmin = {
+                    selectedAdminArticleId = null
+                    selectedAdminSection = "list"
+                    selectedPage = "Admin"
+                }
             )
 
             when (selectedPage) {
@@ -113,13 +250,175 @@ private fun PortfolioApp() {
                     ProjectsPage(
                         uiState = projectsUiState,
                         onRetry = { refreshKey++ }
-                    )                
+                    )
                 }
 
                 "Admin" -> {
-                    Text("Admin UI placeholder. Authentication will be added later.")
+                    if (authUiState.isLoggedIn) {
+                        when (selectedAdminSection) {
+                            "list" -> {
+                                AdminArticlesPage(
+                                    uiState = adminArticlesUiState,
+                                    onRetry = { refreshKey++ },
+                                    onCreateClick = {
+                                        selectedAdminSection = "create"
+                                    },
+                                    onViewDetailsClick = { articleId ->
+                                        selectedAdminArticleId = articleId
+                                        selectedAdminSection = "detail"
+                                    },
+                                    onEditClick = { articleId ->
+                                        selectedAdminArticleId = articleId
+                                        selectedAdminSection = "edit"
+                                    },
+                                    onDeleteClick = { articleId ->
+                                        adminArticlesViewModel.deleteArticle(articleId)
+                                    },
+                                    onPublishClick = { articleId ->
+                                        adminArticlesViewModel.publishArticle(articleId)
+                                    },
+                                    onUnpublishClick = { articleId ->
+                                        adminArticlesViewModel.unpublishArticle(articleId)
+                                    },
+                                    onLogout = {
+                                        selectedAdminArticleId = null
+                                        selectedAdminSection = "list"
+                                        authViewModel.logout()
+                                    }
+                                )
+                            }
+
+                            "detail" -> {
+                                AdminArticleDetailPage(
+                                    uiState = adminArticleDetailUiState,
+                                    onBack = {
+                                        selectedAdminArticleId = null
+                                        selectedAdminSection = "list"
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onEdit = {
+                                        selectedAdminSection = "edit"
+                                    }
+                                )
+                            }
+
+                            "create" -> {
+                                AdminArticleCreatePage(
+                                    uiState = adminArticleCreateUiState,
+                                    onTitleChange =
+                                        adminArticleCreateViewModel::updateTitle,
+                                    onSlugChange =
+                                        adminArticleCreateViewModel::updateSlug,
+                                    onSummaryChange =
+                                        adminArticleCreateViewModel::updateSummary,
+                                    onContentChange =
+                                        adminArticleCreateViewModel::updateContent,
+                                    onCreate =
+                                        adminArticleCreateViewModel::createArticle,
+                                    onBack = {
+                                        selectedAdminSection = "list"
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+                            "edit" -> {
+                                AdminArticleEditPage(
+                                    uiState = adminArticleEditUiState,
+                                    onTitleChange =
+                                        adminArticleEditViewModel::updateTitle,
+                                    onSlugChange =
+                                        adminArticleEditViewModel::updateSlug,
+                                    onSummaryChange =
+                                        adminArticleEditViewModel::updateSummary,
+                                    onContentChange =
+                                        adminArticleEditViewModel::updateContent,
+                                    onUpdate =
+                                        adminArticleEditViewModel::updateArticle,
+                                    onBack = {
+                                        selectedAdminArticleId = null
+                                        selectedAdminSection = "list"
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        AdminLoginPage(
+                            uiState = authUiState,
+                            onUsernameChange = authViewModel::updateUsername,
+                            onPasswordChange = authViewModel::updatePassword,
+                            onLogin = authViewModel::login
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AdminArticleDetailPage(
+    uiState: AdminArticleDetailUiState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onEdit: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            "Article Details",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        when {
+            uiState.isLoading -> {
+                Text("Loading article details...")
+            }
+
+            uiState.errorMessage != null -> {
+                Text("Failed to load article: ${uiState.errorMessage}")
+
+                Button(onClick = onRetry) {
+                    Text("Retry")
+                }
+            }
+
+            uiState.article != null -> {
+                val article = uiState.article
+
+                Text(
+                    article.title,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Text("ID: ${article.id}")
+                Text("Slug: ${article.slug}")
+                Text("Summary: ${article.summary}")
+                Text("Status: ${article.status}")
+
+                Text(
+                    "Content",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Text(article.content)
+
+                Text("Published At: ${article.publishedAt ?: "Not published"}")
+                Text("Created At: ${article.createdAt}")
+                Text("Updated At: ${article.updatedAt}")
+
+                Button(onClick = onEdit) {
+                    Text("Edit Article")
+                }
+            }
+        }
+
+        Button(onClick = onBack) {
+            Text("Back to Articles")
         }
     }
 }
@@ -178,7 +477,6 @@ private fun ArticlesPage(
     }
 }
 
-
 @Composable
 private fun ProjectsPage(
     uiState: ProjectsUiState,
@@ -231,7 +529,6 @@ private fun ProjectsPage(
         }
     }
 }
-
 
 @Composable
 private fun RowNavigation(
