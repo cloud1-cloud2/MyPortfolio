@@ -8,6 +8,8 @@ import com.example.myportfolio.data.model.Article
 import com.example.myportfolio.data.model.ArticleCreateRequest
 import com.example.myportfolio.data.model.ArticleUpdateRequest
 import com.example.myportfolio.data.model.Project
+import com.example.myportfolio.data.model.ProjectCreateRequest
+import com.example.myportfolio.data.model.ProjectUpdateRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -127,7 +129,6 @@ class ApiClient(
     }
 
     // Authenticated DELETE request: delete an article.
-    // Backend returns 204 No Content on success.
     suspend fun deleteAdminArticle(
         id: Long
     ): ApiResult<Unit> {
@@ -163,6 +164,54 @@ class ApiClient(
     ): ApiResult<Unit> {
         return request(requiresAuth = true) { token ->
             client.post("$baseUrl/api/admin/articles/$id/unpublish") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer $token"
+                )
+            }
+            Unit
+        }
+    }
+
+    // Authenticated POST request: create a project.
+    suspend fun createAdminProject(
+        projectRequest: ProjectCreateRequest
+    ): ApiResult<Project> {
+        return request(requiresAuth = true) { token ->
+            client.post("$baseUrl/api/admin/projects") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer $token"
+                )
+                contentType(ContentType.Application.Json)
+                setBody(projectRequest)
+            }.body()
+        }
+    }
+
+    // Authenticated PUT request: update a project.
+    suspend fun updateAdminProject(
+        id: Int,
+        projectRequest: ProjectUpdateRequest
+    ): ApiResult<Project> {
+        return request(requiresAuth = true) { token ->
+            client.put("$baseUrl/api/admin/projects/$id") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer $token"
+                )
+                contentType(ContentType.Application.Json)
+                setBody(projectRequest)
+            }.body()
+        }
+    }
+
+    // Authenticated DELETE request: delete a project.
+    suspend fun deleteAdminProject(
+        id: Int
+    ): ApiResult<Unit> {
+        return request(requiresAuth = true) { token ->
+            client.delete("$baseUrl/api/admin/projects/$id") {
                 header(
                     HttpHeaders.Authorization,
                     "Bearer $token"

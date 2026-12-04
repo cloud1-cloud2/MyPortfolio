@@ -25,7 +25,7 @@ logger.lifecycle("BuildKonfig flavor: $buildKonfigFlavor")
 buildkonfig {
     packageName = "com.example.myportfolio.config"
 
-    // 基础配置：使用生产后端
+    // 基础配置
     defaultConfigs {
         buildConfigField(
             STRING,
@@ -34,12 +34,12 @@ buildkonfig {
         )
     }
 
-    // 开发环境：本地前端连接生产后端
+    // 开发环境：本地前端连接本地后端
     defaultConfigs("dev") {
         buildConfigField(
             STRING,
             "BASE_URL",
-            "https://myportfolio-api-f9c6.onrender.com"
+            "http://localhost:8082"
         )
     }
 
