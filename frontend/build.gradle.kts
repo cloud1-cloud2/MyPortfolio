@@ -67,6 +67,9 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
 
+            // Navigation 3
+            implementation(libs.navigation3.ui)
+
             // Ktor Client
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
@@ -77,6 +80,9 @@ kotlin {
 
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
+
+            // Navigation 3 browser history integration
+            implementation(libs.navigation3.browser)
         }
     }
 }

@@ -1,13 +1,9 @@
 
 package com.example.myportfolio
 
-import com.example.myportfolio.ui.home.FeaturedArticlesSection
-import com.example.myportfolio.ui.home.FeaturedProjectsSection
-import androidx.compose.foundation.layout.FlowRow
-import com.example.myportfolio.ui.home.HeroSection
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,43 +30,49 @@ import androidx.compose.ui.window.ComposeViewport
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myportfolio.data.AppContainer
 import com.example.myportfolio.data.remote.BrowserSessionTokenStorage
-import com.example.myportfolio.ui.articles.ArticlesPage
-import com.example.myportfolio.ui.articles.ArticleViewModel
-import com.example.myportfolio.ui.articles.ArticlesUiState
-import com.example.myportfolio.ui.articles.ArticleDetailViewModel
-import com.example.myportfolio.ui.articles.ArticleDetailPage
-import com.example.myportfolio.ui.projects.ProjectsPage
-import com.example.myportfolio.ui.projects.ProjectViewModel
-import com.example.myportfolio.ui.projects.ProjectsUiState
-import com.example.myportfolio.ui.projects.ProjectDetailPage
-import com.example.myportfolio.ui.projects.ProjectDetailViewModel
+import com.example.myportfolio.navigation.AppNavigation
+import com.example.myportfolio.navigation.AppNavigationState
+import com.example.myportfolio.navigation.AppRoute
+import com.example.myportfolio.navigation.BrowserNavigation
+import com.example.myportfolio.navigation.rememberAppNavigationState
+import com.example.myportfolio.ui.admin.AdminArticleCreatePage
+import com.example.myportfolio.ui.admin.AdminArticleCreateViewModel
 import com.example.myportfolio.ui.admin.AdminArticleDetailPage
+import com.example.myportfolio.ui.admin.AdminArticleDetailViewModel
+import com.example.myportfolio.ui.admin.AdminArticleEditPage
+import com.example.myportfolio.ui.admin.AdminArticleEditViewModel
 import com.example.myportfolio.ui.admin.AdminArticlesPage
 import com.example.myportfolio.ui.admin.AdminArticlesViewModel
-import com.example.myportfolio.ui.admin.AdminArticleDetailUiState
-import com.example.myportfolio.ui.admin.AdminArticleDetailViewModel
-import com.example.myportfolio.ui.admin.AdminArticleCreateUiState
-import com.example.myportfolio.ui.admin.AdminArticleCreateViewModel
-import com.example.myportfolio.ui.admin.AdminArticleCreatePage
-import com.example.myportfolio.ui.admin.AdminArticleEditUiState
-import com.example.myportfolio.ui.admin.AdminArticleEditViewModel
-import com.example.myportfolio.ui.admin.AdminArticleEditPage
 import com.example.myportfolio.ui.admin.AdminLoginPage
-import com.example.myportfolio.ui.admin.AuthViewModel
-import com.example.myportfolio.ui.admin.AdminProjectsPage
-import com.example.myportfolio.ui.admin.AdminProjectsViewModel
-import com.example.myportfolio.ui.admin.AdminProjectDetailPage
-import com.example.myportfolio.ui.admin.AdminProjectDetailViewModel
 import com.example.myportfolio.ui.admin.AdminProjectCreatePage
 import com.example.myportfolio.ui.admin.AdminProjectCreateViewModel
+import com.example.myportfolio.ui.admin.AdminProjectDetailPage
+import com.example.myportfolio.ui.admin.AdminProjectDetailViewModel
 import com.example.myportfolio.ui.admin.AdminProjectEditPage
 import com.example.myportfolio.ui.admin.AdminProjectEditViewModel
+import com.example.myportfolio.ui.admin.AdminProjectsPage
+import com.example.myportfolio.ui.admin.AdminProjectsViewModel
+import com.example.myportfolio.ui.admin.AuthViewModel
+import com.example.myportfolio.ui.articles.ArticleDetailPage
+import com.example.myportfolio.ui.articles.ArticleDetailViewModel
+import com.example.myportfolio.ui.articles.ArticleViewModel
+import com.example.myportfolio.ui.articles.ArticlesPage
+import com.example.myportfolio.ui.home.FeaturedArticlesSection
+import com.example.myportfolio.ui.home.FeaturedProjectsSection
+import com.example.myportfolio.ui.home.HeroSection
+import com.example.myportfolio.ui.projects.ProjectDetailPage
+import com.example.myportfolio.ui.projects.ProjectDetailViewModel
+import com.example.myportfolio.ui.projects.ProjectViewModel
+import com.example.myportfolio.ui.projects.ProjectsPage
+import com.example.myportfolio.ui.theme.MyPortfolioTheme
 import kotlinx.browser.document
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main() {
-    ComposeViewport(document.body!!) {
-        MaterialTheme {
+    val body = document.body ?: return
+
+    ComposeViewport(body) {
+        MyPortfolioTheme {
             PortfolioApp()
         }
     }
@@ -78,49 +80,11 @@ fun main() {
 
 @Composable
 private fun PortfolioApp() {
-    var selectedPage by remember { mutableStateOf("Home") }
+    // Navigation 3 state.
+    val navigationState = rememberAppNavigationState()
+    val currentRoute = navigationState.currentRoute
 
-    // Public article detail navigation state.
-    var selectedArticleSlug by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    // Public project detail navigation state.
-    var selectedProjectSlug by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var projectDetailReturnPage by remember {
-        mutableStateOf("Projects")
-    }
-
-    var articleDetailReturnPage by remember {
-        mutableStateOf("Home")
-    }
-
-    // Admin article navigation state.
-    var selectedAdminSection by remember {
-        mutableStateOf("list")
-    }
-
-    var selectedAdminArticleId by remember {
-        mutableStateOf<Long?>(null)
-    }
-
-    // Admin resource selection.
-    var selectedAdminResource by remember {
-        mutableStateOf("articles")
-    }
-
-    // Admin project navigation state.
-    var selectedAdminProjectAction by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var selectedAdminProjectId by remember {
-        mutableStateOf<Int?>(null)
-    }
-
+    // Shared application dependencies.
     val appContainer = remember {
         AppContainer(
             tokenStorage = BrowserSessionTokenStorage()
@@ -173,7 +137,8 @@ private fun PortfolioApp() {
             repository = appContainer.articleRepository
         )
     }
-    val adminArticlesUiState by adminArticlesViewModel.uiState.collectAsState()
+    val adminArticlesUiState by
+        adminArticlesViewModel.uiState.collectAsState()
 
     // Admin article detail.
     val adminArticleDetailViewModel: AdminArticleDetailViewModel = viewModel {
@@ -208,7 +173,8 @@ private fun PortfolioApp() {
             repository = appContainer.projectRepository
         )
     }
-    val adminProjectsUiState by adminProjectsViewModel.uiState.collectAsState()
+    val adminProjectsUiState by
+        adminProjectsViewModel.uiState.collectAsState()
 
     // Admin project detail.
     val adminProjectDetailViewModel: AdminProjectDetailViewModel = viewModel {
@@ -250,137 +216,155 @@ private fun PortfolioApp() {
         mutableStateOf(0)
     }
 
-    // Load data when entering the corresponding page.
+    // Load data according to the current Navigation 3 route.
     LaunchedEffect(
-        selectedPage,
-        selectedArticleSlug,
-        selectedProjectSlug,
-        selectedAdminResource,
-        selectedAdminSection,
-        selectedAdminProjectAction,
-        selectedAdminProjectId,
-        authUiState.isLoggedIn,
+        currentRoute,
         refreshKey,
-        selectedAdminArticleId
+        authUiState.isLoggedIn
     ) {
-        when (selectedPage) {
-            "Home" -> {
+        when (val route = currentRoute) {
+            AppRoute.Home -> {
                 projectViewModel.loadProjects()
                 articleViewModel.loadArticles()
             }
 
-            "Articles" -> {
+            AppRoute.Articles -> {
                 articleViewModel.loadArticles()
             }
 
-            "ArticleDetail" -> {
-                selectedArticleSlug?.let { slug ->
-                    articleDetailViewModel.loadArticle(slug)
-                }
+            is AppRoute.ArticleDetail -> {
+                articleDetailViewModel.loadArticle(route.slug)
             }
 
-            "Projects" -> {
+            AppRoute.Projects -> {
                 projectViewModel.loadProjects()
             }
 
-            "ProjectDetail" -> {
-                selectedProjectSlug?.let { slug ->
-                    projectDetailViewModel.loadProject(slug)
-                }
+            is AppRoute.ProjectDetail -> {
+                projectDetailViewModel.loadProject(route.slug)
             }
 
-            "Admin" -> {
+            AppRoute.Admin -> {
+                // Login page. No content request is required.
+            }
+
+            AppRoute.AdminArticles -> {
                 if (authUiState.isLoggedIn) {
-                    when (selectedAdminResource) {
-                        "articles" -> {
-                            when (selectedAdminSection) {
-                                "list" -> {
-                                    adminArticlesViewModel.loadArticles()
-                                }
+                    adminArticlesViewModel.loadArticles()
+                }
+            }
 
-                                "detail" -> {
-                                    selectedAdminArticleId?.let { id ->
-                                        adminArticleDetailViewModel.loadArticle(id)
-                                    }
-                                }
+            is AppRoute.AdminArticleDetail -> {
+                if (authUiState.isLoggedIn) {
+                    adminArticleDetailViewModel.loadArticle(
+                        route.articleId
+                    )
+                }
+            }
 
-                                "create" -> {
-                                    // No data loading required.
-                                }
+            AppRoute.AdminArticleCreate -> {
+                // No initial data loading required.
+            }
 
-                                "edit" -> {
-                                    selectedAdminArticleId?.let { id ->
-                                        adminArticleEditViewModel.loadArticle(id)
-                                    }
-                                }
-                            }
-                        }
+            is AppRoute.AdminArticleEdit -> {
+                if (authUiState.isLoggedIn) {
+                    adminArticleEditViewModel.loadArticle(
+                        route.articleId
+                    )
+                }
+            }
 
-                        "projects" -> {
-                            when (selectedAdminProjectAction) {
-                                null -> {
-                                    adminProjectsViewModel.loadProjects()
-                                }
+            AppRoute.AdminProjects -> {
+                if (authUiState.isLoggedIn) {
+                    adminProjectsViewModel.loadProjects()
+                }
+            }
 
-                                "detail" -> {
-                                    selectedAdminProjectId?.let { id ->
-                                        adminProjectDetailViewModel.loadProject(id)
-                                    }
-                                }
+            is AppRoute.AdminProjectDetail -> {
+                if (authUiState.isLoggedIn) {
+                    adminProjectDetailViewModel.loadProject(
+                        route.projectId
+                    )
+                }
+            }
 
-                                "create" -> {
-                                    // No data loading required.
-                                }
+            AppRoute.AdminProjectCreate -> {
+                // No initial data loading required.
+            }
 
-                                "edit" -> {
-                                    selectedAdminProjectId?.let { id ->
-                                        adminProjectEditViewModel.loadProject(id)
-                                    }
-                                }
-                            }
-                        }
-                    }
+            is AppRoute.AdminProjectEdit -> {
+                if (authUiState.isLoggedIn) {
+                    adminProjectEditViewModel.loadProject(
+                        route.projectId
+                    )
                 }
             }
         }
     }
 
-    // Return to article list after successful update.
+    // Move from the login entry to the article management page
+    // after successful authentication.
+    //
+    // If authentication expires or the user logs out,
+    // return to the Admin login entry.
+    LaunchedEffect(
+        authUiState.isLoggedIn,
+        currentRoute
+    ) {
+        when {
+            authUiState.isLoggedIn &&
+                currentRoute == AppRoute.Admin -> {
+                navigationState.navigateToRoot(
+                    AppRoute.AdminArticles
+                )
+            }
+
+            !authUiState.isLoggedIn &&
+                currentRoute.adminResourceOrNull() != null -> {
+                navigationState.navigateToRoot(
+                    AppRoute.Admin
+                )
+            }
+        }
+    }
+
+    // Return to the article list after a successful update.
     LaunchedEffect(adminArticleEditUiState.isUpdated) {
         if (adminArticleEditUiState.isUpdated) {
-            selectedAdminArticleId = null
-            selectedAdminSection = "list"
+            navigationState.navigateToRoot(
+                AppRoute.AdminArticles
+            )
             refreshKey++
         }
     }
 
-    // Return to project list after successful creation.
+    // Return to the project list after successful creation.
     LaunchedEffect(adminProjectCreateUiState.isCreated) {
         if (adminProjectCreateUiState.isCreated) {
-            selectedAdminProjectId = null
-            selectedAdminProjectAction = null
+            adminProjectCreateViewModel.reset()
+
+            navigationState.navigateToRoot(
+                AppRoute.AdminProjects
+            )
             refreshKey++
         }
     }
 
-    // Return to project list after successful update.
+    // Return to the project list after a successful update.
     LaunchedEffect(adminProjectEditUiState.isUpdated) {
         if (adminProjectEditUiState.isUpdated) {
             adminProjectEditViewModel.reset()
-            selectedAdminProjectId = null
-            selectedAdminProjectAction = null
+
+            navigationState.navigateToRoot(
+                AppRoute.AdminProjects
+            )
             refreshKey++
         }
     }
 
-    // Reset admin navigation after logout or session expiration.
+    // Clear temporary project form state after logout.
     LaunchedEffect(authUiState.isLoggedIn) {
         if (!authUiState.isLoggedIn) {
-            selectedAdminArticleId = null
-            selectedAdminSection = "list"
-            selectedAdminResource = "articles"
-            selectedAdminProjectAction = null
-            selectedAdminProjectId = null
             adminProjectCreateViewModel.reset()
             adminProjectEditViewModel.reset()
         }
@@ -392,361 +376,435 @@ private fun PortfolioApp() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "MyPortfolio",
+                text = "MyPortfolio",
                 style = MaterialTheme.typography.headlineLarge
             )
 
-            Text("A personal space for projects, writing, and ideas.")
+            Text(
+                text = "A personal space for projects, writing, and ideas."
+            )
 
             RowNavigation(
                 onHome = {
-                    selectedPage = "Home"
+                    navigationState.navigateToRoot(
+                        AppRoute.Home
+                    )
                 },
                 onArticles = {
-                    selectedPage = "Articles"
+                    navigationState.navigateToRoot(
+                        AppRoute.Articles
+                    )
                 },
                 onProjects = {
-                    selectedPage = "Projects"
+                    navigationState.navigateToRoot(
+                        AppRoute.Projects
+                    )
                 },
                 onAdmin = {
-                    selectedAdminArticleId = null
-                    selectedAdminSection = "list"
-                    selectedAdminResource = "articles"
-                    selectedAdminProjectAction = null
-                    selectedAdminProjectId = null
-                    selectedPage = "Admin"
+                    navigationState.navigateToRoot(
+                        AppRoute.Admin
+                    )
                 }
             )
 
-            when (selectedPage) {
-                "Home" -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(32.dp)
+            // Synchronize Navigation 3 with browser history.
+            BrowserNavigation(navigationState)
+
+            // Navigation 3 owns page selection and rendering.
+            AppNavigation(
+                navigationState = navigationState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) { route ->
+
+                // Each destination owns its own scroll container.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    val adminResource = route.adminResourceOrNull()
+
+                    // Show the Admin resource tabs on management pages.
+                    if (
+                        authUiState.isLoggedIn &&
+                        adminResource != null
                     ) {
-                        HeroSection(
-                            onProjectsClick = {
-                                selectedPage = "Projects"
-                            },
-                            onArticlesClick = {
-                                selectedPage = "Articles"
-                            }
-                        )
-
-                        FeaturedProjectsSection(
-                            projects = projectsUiState.projects,
-                            isLoading = projectsUiState.isLoading,
-                            errorMessage = projectsUiState.errorMessage,
-                            onRetry = {
-                                refreshKey++
-                            },
-                            onProjectClick = { slug ->
-                                projectDetailReturnPage = "Home"
-                                selectedProjectSlug = slug
-                                selectedPage = "ProjectDetail"
-                            },
-                            onViewAllClick = {
-                                selectedPage = "Projects"
-                            }
-                        )
-
-                        FeaturedArticlesSection(
-                            articles = articlesUiState.articles,
-                            isLoading = articlesUiState.isLoading,
-                            errorMessage = articlesUiState.errorMessage,
-                            onRetry = {
-                                refreshKey++
-                            },
-                            onArticleClick = { slug ->
-                                articleDetailReturnPage = "Home"
-                                selectedArticleSlug = slug
-                                selectedPage = "ArticleDetail"
-                            },
-                            onViewAllClick = {
-                                selectedPage = "Articles"
-                            }
-                        )
-                    }
-                }
-
-                "Articles" -> {
-                    ArticlesPage(
-                        uiState = articlesUiState,
-                        onRetry = {
-                            refreshKey++
-                        },
-                    onArticleClick = { slug ->
-                        articleDetailReturnPage = "Articles"
-                        selectedArticleSlug = slug
-                        selectedPage = "ArticleDetail"
-                    }
-                    )
-                }
-
-                "ArticleDetail" -> {
-                    ArticleDetailPage(
-                        uiState = articleDetailUiState,
-                        onBack = {
-                            selectedPage = articleDetailReturnPage
-                        },
-                        onRetry = {
-                            refreshKey++
-                        }
-                    )
-                }
-
-                "Projects" -> {
-                    ProjectsPage(
-                        uiState = projectsUiState,
-                        onRetry = {
-                            refreshKey++
-                        },
-                        onProjectClick = { slug ->
-                            projectDetailReturnPage = "Projects"
-                            selectedProjectSlug = slug
-                            selectedPage = "ProjectDetail"
-                        }
-                    )
-                }
-
-                "ProjectDetail" -> {
-                    ProjectDetailPage(
-                        uiState = projectDetailUiState,
-                        onBack = {
-                            selectedPage = projectDetailReturnPage
-                        },
-                        onRetry = {
-                            refreshKey++
-                        }
-                    )
-                }
-
-                "Admin" -> {
-                    if (authUiState.isLoggedIn) {
                         AdminResourceNavigation(
-                            selectedResource = selectedAdminResource,
+                            selectedResource = adminResource,
                             onArticles = {
-                                selectedAdminResource = "articles"
-                                selectedAdminSection = "list"
-                                selectedAdminArticleId = null
-                                selectedAdminProjectAction = null
-                                selectedAdminProjectId = null
+                                navigationState.navigateToRoot(
+                                    AppRoute.AdminArticles
+                                )
                             },
                             onProjects = {
-                                selectedAdminResource = "projects"
-                                selectedAdminProjectAction = null
-                                selectedAdminProjectId = null
+                                navigationState.navigateToRoot(
+                                    AppRoute.AdminProjects
+                                )
                             }
                         )
+                    }
 
-                        when (selectedAdminResource) {
-                            "articles" -> {
-                                when (selectedAdminSection) {
-                                    "list" -> {
-                                        AdminArticlesPage(
-                                            uiState = adminArticlesUiState,
-                                            onRetry = {
-                                                refreshKey++
-                                            },
-                                            onCreateClick = {
-                                                selectedAdminSection = "create"
-                                            },
-                                            onViewDetailsClick = { articleId ->
-                                                selectedAdminArticleId = articleId
-                                                selectedAdminSection = "detail"
-                                            },
-                                            onEditClick = { articleId ->
-                                                selectedAdminArticleId = articleId
-                                                selectedAdminSection = "edit"
-                                            },
-                                            onDeleteClick = { articleId ->
-                                                adminArticlesViewModel.deleteArticle(articleId)
-                                            },
-                                            onPublishClick = { articleId ->
-                                                adminArticlesViewModel.publishArticle(articleId)
-                                            },
-                                            onUnpublishClick = { articleId ->
-                                                adminArticlesViewModel.unpublishArticle(articleId)
-                                            },
-                                            onLogout = {
-                                                selectedAdminArticleId = null
-                                                selectedAdminSection = "list"
-                                                authViewModel.logout()
-                                            }
-                                        )
-                                    }
-
-                                    "detail" -> {
-                                        AdminArticleDetailPage(
-                                            uiState = adminArticleDetailUiState,
-                                            onBack = {
-                                                selectedAdminArticleId = null
-                                                selectedAdminSection = "list"
-                                            },
-                                            onRetry = {
-                                                refreshKey++
-                                            },
-                                            onEdit = {
-                                                selectedAdminSection = "edit"
-                                            }
-                                        )
-                                    }
-
-                                    "create" -> {
-                                        AdminArticleCreatePage(
-                                            uiState = adminArticleCreateUiState,
-                                            onTitleChange =
-                                                adminArticleCreateViewModel::updateTitle,
-                                            onSlugChange =
-                                                adminArticleCreateViewModel::updateSlug,
-                                            onSummaryChange =
-                                                adminArticleCreateViewModel::updateSummary,
-                                            onContentChange =
-                                                adminArticleCreateViewModel::updateContent,
-                                            onCreate =
-                                                adminArticleCreateViewModel::createArticle,
-                                            onBack = {
-                                                selectedAdminSection = "list"
-                                                refreshKey++
-                                            }
-                                        )
-                                    }
-
-                                    "edit" -> {
-                                        AdminArticleEditPage(
-                                            uiState = adminArticleEditUiState,
-                                            onTitleChange =
-                                                adminArticleEditViewModel::updateTitle,
-                                            onSlugChange =
-                                                adminArticleEditViewModel::updateSlug,
-                                            onSummaryChange =
-                                                adminArticleEditViewModel::updateSummary,
-                                            onContentChange =
-                                                adminArticleEditViewModel::updateContent,
-                                            onUpdate =
-                                                adminArticleEditViewModel::updateArticle,
-                                            onBack = {
-                                                selectedAdminArticleId = null
-                                                selectedAdminSection = "list"
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            "projects" -> {
-                                when (selectedAdminProjectAction) {
-                                    null -> {
-                                        AdminProjectsPage(
-                                            uiState = adminProjectsUiState,
-                                            onCreateClick = {
-                                                adminProjectCreateViewModel.reset()
-                                                selectedAdminProjectAction = "create"
-                                                selectedAdminProjectId = null
-                                            },
-                                            onViewDetailsClick = { projectId ->
-                                                selectedAdminProjectId = projectId
-                                                selectedAdminProjectAction = "detail"
-                                            },
-                                            onEditClick = { projectId ->
-                                                adminProjectEditViewModel.reset()
-                                                selectedAdminProjectId = projectId
-                                                selectedAdminProjectAction = "edit"
-                                            },
-                                            onDeleteClick = { projectId ->
-                                                adminProjectsViewModel.deleteProject(projectId)
-                                            },
-                                            onPublishClick = { projectId ->
-                                                adminProjectsViewModel.publishProject(projectId)
-                                            },
-                                            onUnpublishClick = { projectId ->
-                                                adminProjectsViewModel.unpublishProject(projectId)
-                                            },
-                                            onRetry = {
-                                                refreshKey++
-                                            },
-                                            onLogout = {
-                                                selectedAdminProjectAction = null
-                                                selectedAdminProjectId = null
-                                                authViewModel.logout()
-                                            }
-                                        )
-                                    }
-
-                                    "detail" -> {
-                                        AdminProjectDetailPage(
-                                            uiState = adminProjectDetailUiState,
-                                            onBack = {
-                                                selectedAdminProjectAction = null
-                                                selectedAdminProjectId = null
-                                            },
-                                            onRetry = {
-                                                refreshKey++
-                                            }
-                                        )
-                                    }
-
-                                    "create" -> {
-                                        AdminProjectCreatePage(
-                                            uiState = adminProjectCreateUiState,
-                                            onTitleChange =
-                                                adminProjectCreateViewModel::updateTitle,
-                                            onDescriptionChange =
-                                                adminProjectCreateViewModel::updateDescription,
-                                            onUrlChange =
-                                                adminProjectCreateViewModel::updateUrl,
-                                            onCreateClick =
-                                                adminProjectCreateViewModel::createProject,
-                                            onBack = {
-                                                adminProjectCreateViewModel.reset()
-                                                selectedAdminProjectAction = null
-                                                selectedAdminProjectId = null
-                                                refreshKey++
-                                            }
-                                        )
-                                    }
-
-                                    "edit" -> {
-                                        AdminProjectEditPage(
-                                            uiState = adminProjectEditUiState,
-                                            onTitleChange =
-                                                adminProjectEditViewModel::updateTitle,
-                                            onDescriptionChange =
-                                                adminProjectEditViewModel::updateDescription,
-                                            onUrlChange =
-                                                adminProjectEditViewModel::updateUrl,
-                                            onUpdateClick =
-                                                adminProjectEditViewModel::updateProject,
-                                            onBack = {
-                                                adminProjectEditViewModel.reset()
-                                                selectedAdminProjectAction = null
-                                                selectedAdminProjectId = null
-                                                refreshKey++
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    } else {
+                    // Protected Admin destinations show the login page
+                    // when the current session is not authenticated.
+                    if (
+                        !authUiState.isLoggedIn &&
+                        (route == AppRoute.Admin || adminResource != null)
+                    ) {
                         AdminLoginPage(
                             uiState = authUiState,
-                            onUsernameChange = authViewModel::updateUsername,
-                            onPasswordChange = authViewModel::updatePassword,
-                            onLogin = authViewModel::login
+                            onUsernameChange =
+                                authViewModel::updateUsername,
+                            onPasswordChange =
+                                authViewModel::updatePassword,
+                            onLogin =
+                                authViewModel::login
                         )
+                    } else {
+                        when (route) {
+
+                            // Home
+
+                            AppRoute.Home -> {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(32.dp)
+                                ) {
+                                    HeroSection(
+                                        onProjectsClick = {
+                                            navigationState.navigateToRoot(
+                                                AppRoute.Projects
+                                            )
+                                        },
+                                        onArticlesClick = {
+                                            navigationState.navigateToRoot(
+                                                AppRoute.Articles
+                                            )
+                                        }
+                                    )
+
+                                    FeaturedProjectsSection(
+                                        projects = projectsUiState.projects,
+                                        isLoading = projectsUiState.isLoading,
+                                        errorMessage = projectsUiState.errorMessage,
+                                        onRetry = {
+                                            refreshKey++
+                                        },
+                                        onProjectClick = { slug ->
+                                            navigationState.navigate(
+                                                AppRoute.ProjectDetail(slug)
+                                            )
+                                        },
+                                        onViewAllClick = {
+                                            navigationState.navigateToRoot(
+                                                AppRoute.Projects
+                                            )
+                                        }
+                                    )
+
+                                    FeaturedArticlesSection(
+                                        articles = articlesUiState.articles,
+                                        isLoading = articlesUiState.isLoading,
+                                        errorMessage = articlesUiState.errorMessage,
+                                        onRetry = {
+                                            refreshKey++
+                                        },
+                                        onArticleClick = { slug ->
+                                            navigationState.navigate(
+                                                AppRoute.ArticleDetail(slug)
+                                            )
+                                        },
+                                        onViewAllClick = {
+                                            navigationState.navigateToRoot(
+                                                AppRoute.Articles
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+
+
+                            // Public articles
+
+                            AppRoute.Articles -> {
+                                ArticlesPage(
+                                    uiState = articlesUiState,
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onArticleClick = { slug ->
+                                        navigationState.navigate(
+                                            AppRoute.ArticleDetail(slug)
+                                        )
+                                    }
+                                )
+                            }
+
+                            is AppRoute.ArticleDetail -> {
+                                ArticleDetailPage(
+                                    uiState = articleDetailUiState,
+                                    onBack = {
+                                        navigationState.goBack()
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+
+                            // Public projects
+
+                            AppRoute.Projects -> {
+                                ProjectsPage(
+                                    uiState = projectsUiState,
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onProjectClick = { slug ->
+                                        navigationState.navigate(
+                                            AppRoute.ProjectDetail(slug)
+                                        )
+                                    }
+                                )
+                            }
+
+                            is AppRoute.ProjectDetail -> {
+                                ProjectDetailPage(
+                                    uiState = projectDetailUiState,
+                                    onBack = {
+                                        navigationState.goBack()
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+
+                            // Admin entry
+
+                            AppRoute.Admin -> {
+                                Text("Opening Admin...")
+                            }
+
+
+                            // Admin articles
+
+                            AppRoute.AdminArticles -> {
+                                AdminArticlesPage(
+                                    uiState = adminArticlesUiState,
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onCreateClick = {
+                                        navigationState.navigate(
+                                            AppRoute.AdminArticleCreate
+                                        )
+                                    },
+                                    onViewDetailsClick = { articleId ->
+                                        navigationState.navigate(
+                                            AppRoute.AdminArticleDetail(articleId)
+                                        )
+                                    },
+                                    onEditClick = { articleId ->
+                                        navigationState.navigate(
+                                            AppRoute.AdminArticleEdit(articleId)
+                                        )
+                                    },
+                                    onDeleteClick = { articleId ->
+                                        adminArticlesViewModel.deleteArticle(articleId)
+                                    },
+                                    onPublishClick = { articleId ->
+                                        adminArticlesViewModel.publishArticle(articleId)
+                                    },
+                                    onUnpublishClick = { articleId ->
+                                        adminArticlesViewModel.unpublishArticle(articleId)
+                                    },
+                                    onLogout = {
+                                        authViewModel.logout()
+                                    }
+                                )
+                            }
+
+                            is AppRoute.AdminArticleDetail -> {
+                                AdminArticleDetailPage(
+                                    uiState = adminArticleDetailUiState,
+                                    onBack = {
+                                        navigationState.goBack()
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onEdit = {
+                                        navigationState.navigate(
+                                            AppRoute.AdminArticleEdit(
+                                                route.articleId
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+
+                            AppRoute.AdminArticleCreate -> {
+                                AdminArticleCreatePage(
+                                    uiState = adminArticleCreateUiState,
+                                    onTitleChange =
+                                        adminArticleCreateViewModel::updateTitle,
+                                    onSlugChange =
+                                        adminArticleCreateViewModel::updateSlug,
+                                    onSummaryChange =
+                                        adminArticleCreateViewModel::updateSummary,
+                                    onContentChange =
+                                        adminArticleCreateViewModel::updateContent,
+                                    onCreate =
+                                        adminArticleCreateViewModel::createArticle,
+                                    onBack = {
+                                        navigationState.goBack()
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+                            is AppRoute.AdminArticleEdit -> {
+                                AdminArticleEditPage(
+                                    uiState = adminArticleEditUiState,
+                                    onTitleChange =
+                                        adminArticleEditViewModel::updateTitle,
+                                    onSlugChange =
+                                        adminArticleEditViewModel::updateSlug,
+                                    onSummaryChange =
+                                        adminArticleEditViewModel::updateSummary,
+                                    onContentChange =
+                                        adminArticleEditViewModel::updateContent,
+                                    onUpdate =
+                                        adminArticleEditViewModel::updateArticle,
+                                    onBack = {
+                                        navigationState.goBack()
+                                    }
+                                )
+                            }
+
+
+                            // Admin projects
+
+                            AppRoute.AdminProjects -> {
+                                AdminProjectsPage(
+                                    uiState = adminProjectsUiState,
+                                    onCreateClick = {
+                                        adminProjectCreateViewModel.reset()
+                                        navigationState.navigate(
+                                            AppRoute.AdminProjectCreate
+                                        )
+                                    },
+                                    onViewDetailsClick = { projectId ->
+                                        navigationState.navigate(
+                                            AppRoute.AdminProjectDetail(projectId)
+                                        )
+                                    },
+                                    onEditClick = { projectId ->
+                                        adminProjectEditViewModel.reset()
+                                        navigationState.navigate(
+                                            AppRoute.AdminProjectEdit(projectId)
+                                        )
+                                    },
+                                    onDeleteClick = { projectId ->
+                                        adminProjectsViewModel.deleteProject(projectId)
+                                    },
+                                    onPublishClick = { projectId ->
+                                        adminProjectsViewModel.publishProject(projectId)
+                                    },
+                                    onUnpublishClick = { projectId ->
+                                        adminProjectsViewModel.unpublishProject(projectId)
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    },
+                                    onLogout = {
+                                        authViewModel.logout()
+                                    }
+                                )
+                            }
+
+                            is AppRoute.AdminProjectDetail -> {
+                                AdminProjectDetailPage(
+                                    uiState = adminProjectDetailUiState,
+                                    onBack = {
+                                        navigationState.goBack()
+                                    },
+                                    onRetry = {
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+                            AppRoute.AdminProjectCreate -> {
+                                AdminProjectCreatePage(
+                                    uiState = adminProjectCreateUiState,
+                                    onTitleChange =
+                                        adminProjectCreateViewModel::updateTitle,
+                                    onDescriptionChange =
+                                        adminProjectCreateViewModel::updateDescription,
+                                    onUrlChange =
+                                        adminProjectCreateViewModel::updateUrl,
+                                    onCreateClick =
+                                        adminProjectCreateViewModel::createProject,
+                                    onBack = {
+                                        adminProjectCreateViewModel.reset()
+                                        navigationState.goBack()
+                                        refreshKey++
+                                    }
+                                )
+                            }
+
+                            is AppRoute.AdminProjectEdit -> {
+                                AdminProjectEditPage(
+                                    uiState = adminProjectEditUiState,
+                                    onTitleChange =
+                                        adminProjectEditViewModel::updateTitle,
+                                    onDescriptionChange =
+                                        adminProjectEditViewModel::updateDescription,
+                                    onUrlChange =
+                                        adminProjectEditViewModel::updateUrl,
+                                    onUpdateClick =
+                                        adminProjectEditViewModel::updateProject,
+                                    onBack = {
+                                        adminProjectEditViewModel.reset()
+                                        navigationState.goBack()
+                                        refreshKey++
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private fun AppRoute.adminResourceOrNull(): String? =
+    when (this) {
+        AppRoute.AdminArticles,
+        is AppRoute.AdminArticleDetail,
+        AppRoute.AdminArticleCreate,
+        is AppRoute.AdminArticleEdit -> "articles"
+
+        AppRoute.AdminProjects,
+        is AppRoute.AdminProjectDetail,
+        AppRoute.AdminProjectCreate,
+        is AppRoute.AdminProjectEdit -> "projects"
+
+        else -> null
+    }
 
 @Composable
 private fun AdminResourceNavigation(

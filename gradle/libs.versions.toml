@@ -5,6 +5,11 @@ compose-multiplatform = "1.12.2"
 ktor = "3.3.2"
 logback = "1.5.20"
 lifecycle = "2.9.6"
+
+# Navigation 3
+navigation3 = "1.2.0-rc01"
+navigation3-browser = "1.1.0"
+
 buildkonfig = "0.24.1"
 exposed = "1.6.1"
 postgresql = "42.7.15"
@@ -50,3 +55,7 @@ exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", versio
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+
+# Navigation 3
+navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+navigation3-browser = { module = "com.github.terrakok:navigation3-browser", version.ref = "navigation3-browser" }
