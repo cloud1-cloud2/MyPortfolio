@@ -11,6 +11,7 @@ class InMemoryProjectRepository : ProjectRepository {
         ProjectSummary(
             id = 1,
             title = "My first project",
+            slug = "my-first-project-1",
             description = "A placeholder portfolio project.",
             url = null,
             status = "PUBLISHED"
@@ -19,10 +20,31 @@ class InMemoryProjectRepository : ProjectRepository {
 
     private var nextId = 2L
 
+    private fun generateSlug(title: String, id: Long): String {
+        val normalizedTitle = title
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+            .take(220)
+            .trim('-')
+            .ifBlank { "project" }
+
+        return "$normalizedTitle-$id"
+    }
+
     // Public projects: published only
     override suspend fun getProjects(): List<ProjectSummary> {
         return synchronized(projects) {
             projects.filter { it.status == "PUBLISHED" }
+        }
+    }
+
+    // Public project detail: published only
+    override suspend fun getPublishedProject(slug: String): ProjectSummary? {
+        return synchronized(projects) {
+            projects.find {
+                it.slug == slug && it.status == "PUBLISHED"
+            }
         }
     }
 
@@ -45,9 +67,12 @@ class InMemoryProjectRepository : ProjectRepository {
         project: ProjectCreateRequest
     ): ProjectSummary {
         return synchronized(projects) {
+            val id = nextId++
+
             val newProject = ProjectSummary(
-                id = nextId++,
+                id = id,
                 title = project.title,
+                slug = generateSlug(project.title, id),
                 description = project.description,
                 url = project.url,
                 status = "DRAFT"
@@ -58,7 +83,7 @@ class InMemoryProjectRepository : ProjectRepository {
         }
     }
 
-    // Update: preserve publication status
+    // Update: preserve slug and publication status
     override suspend fun updateProject(
         id: Long,
         project: ProjectUpdateRequest

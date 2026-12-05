@@ -1,6 +1,7 @@
 
 package com.example.myportfolio.data.repository
 
+import com.example.myportfolio.data.model.ArticleDetail
 import com.example.myportfolio.data.model.AdminArticle
 import com.example.myportfolio.data.model.AdminArticleSummary
 import com.example.myportfolio.data.model.Article
@@ -15,6 +16,11 @@ class ArticleRepository(
 ) {
     suspend fun getArticles(): ApiResult<List<Article>> =
         apiClient.getArticles()
+
+    suspend fun getArticle(
+        slug: String
+    ): ApiResult<ArticleDetail> =
+        apiClient.getArticle(slug)
 
     suspend fun getAdminArticles(): ApiResult<List<AdminArticleSummary>> =
         apiClient.getAuthenticated(

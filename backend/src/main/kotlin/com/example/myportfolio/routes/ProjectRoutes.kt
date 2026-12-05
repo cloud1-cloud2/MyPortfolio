@@ -28,6 +28,24 @@ fun Route.projectRoutes(
         call.respond(projectService.getProjects())
     }
 
+    // GET /api/projects/{slug}
+    get("/api/projects/{slug}") {
+        val slug = call.parameters["slug"]
+
+        if (slug.isNullOrBlank()) {
+            call.respond(HttpStatusCode.BadRequest)
+            return@get
+        }
+
+        val project = projectService.getPublishedProject(slug)
+
+        if (project == null) {
+            call.respond(HttpStatusCode.NotFound)
+        } else {
+            call.respond(project)
+        }
+    }
+
     // =========================
     // Protected admin project APIs
     // =========================

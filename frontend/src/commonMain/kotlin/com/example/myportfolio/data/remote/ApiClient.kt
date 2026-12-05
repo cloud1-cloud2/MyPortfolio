@@ -1,6 +1,7 @@
 
 package com.example.myportfolio.data.remote
 
+import com.example.myportfolio.data.model.ArticleDetail
 import com.example.myportfolio.data.model.AdminArticle
 import com.example.myportfolio.data.model.AdminLoginRequest
 import com.example.myportfolio.data.model.AdminLoginResponse
@@ -55,10 +56,28 @@ class ApiClient(
         }
     }
 
+    // Public API: get one published article by slug.
+    suspend fun getArticle(
+        slug: String
+    ): ApiResult<ArticleDetail> {
+        return request {
+            client.get("$baseUrl/api/articles/$slug").body()
+        }
+    }
+
     // Public API: no JWT required.
     suspend fun getProjects(): ApiResult<List<Project>> {
         return request {
             client.get("$baseUrl/api/projects").body()
+        }
+    }
+
+    // Public API: get one published project by slug.
+    suspend fun getProject(
+        slug: String
+    ): ApiResult<Project> {
+        return request {
+            client.get("$baseUrl/api/projects/$slug").body()
         }
     }
 

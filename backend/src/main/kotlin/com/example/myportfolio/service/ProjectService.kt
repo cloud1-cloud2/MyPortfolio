@@ -16,6 +16,10 @@ class ProjectService(
         return projectRepository.getProjects()
     }
 
+    suspend fun getPublishedProject(slug: String): ProjectSummary? {
+        return projectRepository.getPublishedProject(slug)
+    }
+
     // Admin queries
 
     suspend fun getAllProjects(): List<ProjectSummary> {

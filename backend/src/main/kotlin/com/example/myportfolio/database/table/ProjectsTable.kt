@@ -9,6 +9,8 @@ object ProjectsTable : Table("projects") {
 
     val title = varchar("title", 255)
 
+    val slug = varchar("slug", 255).uniqueIndex()
+
     val description = text("description")
 
     val url = text("url").nullable()

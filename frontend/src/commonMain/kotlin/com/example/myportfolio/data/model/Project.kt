@@ -9,5 +9,6 @@ data class Project(
     val title: String,
     val description: String,
     val url: String?,
-    val status: String = "DRAFT"
+    val status: String = "DRAFT",
+    val slug: String = ""
 )

@@ -15,6 +15,12 @@ class ProjectRepository(
     suspend fun getProjects(): ApiResult<List<Project>> =
         apiClient.getProjects()
 
+    // Public API: get one published project by slug.
+    suspend fun getProject(
+        slug: String
+    ): ApiResult<Project> =
+        apiClient.getProject(slug)
+
     // Admin API: get all projects.
     suspend fun getAdminProjects(): ApiResult<List<Project>> =
         apiClient.getAuthenticated(

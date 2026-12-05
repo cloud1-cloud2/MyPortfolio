@@ -11,6 +11,8 @@ interface ProjectRepository {
 
     suspend fun getProjects(): List<ProjectSummary>
 
+    suspend fun getPublishedProject(slug: String): ProjectSummary?
+
     // Admin project queries
 
     suspend fun getAllProjects(): List<ProjectSummary>

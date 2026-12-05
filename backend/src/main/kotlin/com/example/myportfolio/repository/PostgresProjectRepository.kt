@@ -1,6 +1,7 @@
 
 package com.example.myportfolio.repository
 
+import org.jetbrains.exposed.v1.core.and
 import com.example.myportfolio.database.table.ProjectsTable
 import com.example.myportfolio.model.ProjectCreateRequest
 import com.example.myportfolio.model.ProjectSummary
@@ -24,10 +25,24 @@ class PostgresProjectRepository(
     private fun ResultRow.toProjectSummary() = ProjectSummary(
         id = this[ProjectsTable.id],
         title = this[ProjectsTable.title],
+        slug = this[ProjectsTable.slug],
         description = this[ProjectsTable.description],
         url = this[ProjectsTable.url],
         status = this[ProjectsTable.status]
     )
+
+    // Generate a stable slug from title and database ID
+    private fun generateSlug(title: String, id: Long): String {
+        val normalizedTitle = title
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+            .take(220)
+            .trim('-')
+            .ifBlank { "project" }
+
+        return "$normalizedTitle-$id"
+    }
 
     // Public projects: published only
     override suspend fun getProjects(): List<ProjectSummary> {
@@ -67,6 +82,22 @@ class PostgresProjectRepository(
         }
     }
 
+    // Public: published project detail by slug
+    override suspend fun getPublishedProject(slug: String): ProjectSummary? {
+        return withContext(Dispatchers.IO) {
+            transaction(database) {
+                ProjectsTable
+                    .selectAll()
+                    .where {
+                        (ProjectsTable.slug eq slug) and
+                            (ProjectsTable.status eq "PUBLISHED")
+                    }
+                    .singleOrNull()
+                    ?.toProjectSummary()
+            }
+        }
+    }
+
     // Create: new projects are drafts
     override suspend fun createProject(
         project: ProjectCreateRequest
@@ -75,18 +106,32 @@ class PostgresProjectRepository(
             transaction(database) {
                 val insertedRow = ProjectsTable.insert {
                     it[title] = project.title
+                    it[slug] = "pending"
                     it[description] = project.description
                     it[url] = project.url
                     it[status] = "DRAFT"
                 }.resultedValues?.singleOrNull()
                     ?: error("Failed to retrieve the created project")
 
-                insertedRow.toProjectSummary()
+                val id = insertedRow[ProjectsTable.id]
+                val slug = generateSlug(project.title, id)
+
+                ProjectsTable.update(
+                    { ProjectsTable.id eq id }
+                ) {
+                    it[ProjectsTable.slug] = slug
+                }
+
+                ProjectsTable
+                    .selectAll()
+                    .where { ProjectsTable.id eq id }
+                    .single()
+                    .toProjectSummary()
             }
         }
     }
 
-    // Update: preserve the existing publication status
+    // Update: preserve existing slug and publication status
     override suspend fun updateProject(
         id: Long,
         project: ProjectUpdateRequest

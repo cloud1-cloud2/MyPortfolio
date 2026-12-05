@@ -1,6 +1,7 @@
 
 package com.example.myportfolio
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,8 +30,17 @@ import androidx.compose.ui.window.ComposeViewport
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myportfolio.data.AppContainer
 import com.example.myportfolio.data.remote.BrowserSessionTokenStorage
+import com.example.myportfolio.ui.articles.ArticlesPage
 import com.example.myportfolio.ui.articles.ArticleViewModel
 import com.example.myportfolio.ui.articles.ArticlesUiState
+import com.example.myportfolio.ui.articles.ArticleDetailViewModel
+import com.example.myportfolio.ui.articles.ArticleDetailPage
+import com.example.myportfolio.ui.projects.ProjectsPage
+import com.example.myportfolio.ui.projects.ProjectViewModel
+import com.example.myportfolio.ui.projects.ProjectsUiState
+import com.example.myportfolio.ui.projects.ProjectDetailPage
+import com.example.myportfolio.ui.projects.ProjectDetailViewModel
+import com.example.myportfolio.ui.admin.AdminArticleDetailPage
 import com.example.myportfolio.ui.admin.AdminArticlesPage
 import com.example.myportfolio.ui.admin.AdminArticlesViewModel
 import com.example.myportfolio.ui.admin.AdminArticleDetailUiState
@@ -46,14 +56,11 @@ import com.example.myportfolio.ui.admin.AuthViewModel
 import com.example.myportfolio.ui.admin.AdminProjectsPage
 import com.example.myportfolio.ui.admin.AdminProjectsViewModel
 import com.example.myportfolio.ui.admin.AdminProjectDetailPage
-import com.example.myportfolio.ui.admin.AdminProjectDetailUiState
 import com.example.myportfolio.ui.admin.AdminProjectDetailViewModel
 import com.example.myportfolio.ui.admin.AdminProjectCreatePage
 import com.example.myportfolio.ui.admin.AdminProjectCreateViewModel
 import com.example.myportfolio.ui.admin.AdminProjectEditPage
 import com.example.myportfolio.ui.admin.AdminProjectEditViewModel
-import com.example.myportfolio.ui.projects.ProjectViewModel
-import com.example.myportfolio.ui.projects.ProjectsUiState
 import kotlinx.browser.document
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -69,7 +76,17 @@ fun main() {
 private fun PortfolioApp() {
     var selectedPage by remember { mutableStateOf("Home") }
 
-    // Article navigation state.
+    // Public article detail navigation state.
+    var selectedArticleSlug by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    // Public project detail navigation state.
+    var selectedProjectSlug by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    // Admin article navigation state.
     var selectedAdminSection by remember {
         mutableStateOf("list")
     }
@@ -83,7 +100,7 @@ private fun PortfolioApp() {
         mutableStateOf("articles")
     }
 
-    // Project navigation state.
+    // Admin project navigation state.
     var selectedAdminProjectAction by remember {
         mutableStateOf<String?>(null)
     }
@@ -111,6 +128,32 @@ private fun PortfolioApp() {
         )
     }
     val articlesUiState by articleViewModel.uiState.collectAsState()
+
+    // Public article detail.
+    val articleDetailViewModel: ArticleDetailViewModel = viewModel {
+        ArticleDetailViewModel(
+            repository = appContainer.articleRepository
+        )
+    }
+    val articleDetailUiState by
+        articleDetailViewModel.uiState.collectAsState()
+
+    // Public projects.
+    val projectViewModel: ProjectViewModel = viewModel {
+        ProjectViewModel(
+            repository = appContainer.projectRepository
+        )
+    }
+    val projectsUiState by projectViewModel.uiState.collectAsState()
+
+    // Public project detail.
+    val projectDetailViewModel: ProjectDetailViewModel = viewModel {
+        ProjectDetailViewModel(
+            repository = appContainer.projectRepository
+        )
+    }
+    val projectDetailUiState by
+        projectDetailViewModel.uiState.collectAsState()
 
     // Admin articles.
     val adminArticlesViewModel: AdminArticlesViewModel = viewModel {
@@ -146,14 +189,6 @@ private fun PortfolioApp() {
     }
     val adminArticleEditUiState by
         adminArticleEditViewModel.uiState.collectAsState()
-
-    // Public projects.
-    val projectViewModel: ProjectViewModel = viewModel {
-        ProjectViewModel(
-            repository = appContainer.projectRepository
-        )
-    }
-    val projectsUiState by projectViewModel.uiState.collectAsState()
 
     // Admin projects.
     val adminProjectsViewModel: AdminProjectsViewModel = viewModel {
@@ -206,6 +241,8 @@ private fun PortfolioApp() {
     // Load data when entering the corresponding page.
     LaunchedEffect(
         selectedPage,
+        selectedArticleSlug,
+        selectedProjectSlug,
         selectedAdminResource,
         selectedAdminSection,
         selectedAdminProjectAction,
@@ -219,8 +256,20 @@ private fun PortfolioApp() {
                 articleViewModel.loadArticles()
             }
 
+            "ArticleDetail" -> {
+                selectedArticleSlug?.let { slug ->
+                    articleDetailViewModel.loadArticle(slug)
+                }
+            }
+
             "Projects" -> {
                 projectViewModel.loadProjects()
+            }
+
+            "ProjectDetail" -> {
+                selectedProjectSlug?.let { slug ->
+                    projectDetailViewModel.loadProject(slug)
+                }
             }
 
             "Admin" -> {
@@ -368,6 +417,22 @@ private fun PortfolioApp() {
                         uiState = articlesUiState,
                         onRetry = {
                             refreshKey++
+                        },
+                        onArticleClick = { slug ->
+                            selectedArticleSlug = slug
+                            selectedPage = "ArticleDetail"
+                        }
+                    )
+                }
+
+                "ArticleDetail" -> {
+                    ArticleDetailPage(
+                        uiState = articleDetailUiState,
+                        onBack = {
+                            selectedPage = "Articles"
+                        },
+                        onRetry = {
+                            refreshKey++
                         }
                     )
                 }
@@ -375,6 +440,22 @@ private fun PortfolioApp() {
                 "Projects" -> {
                     ProjectsPage(
                         uiState = projectsUiState,
+                        onRetry = {
+                            refreshKey++
+                        },
+                        onProjectClick = { slug ->
+                            selectedProjectSlug = slug
+                            selectedPage = "ProjectDetail"
+                        }
+                    )
+                }
+
+                "ProjectDetail" -> {
+                    ProjectDetailPage(
+                        uiState = projectDetailUiState,
+                        onBack = {
+                            selectedPage = "Projects"
+                        },
                         onRetry = {
                             refreshKey++
                         }
@@ -628,178 +709,6 @@ private fun AdminResourceNavigation(
         } else {
             OutlinedButton(onClick = onProjects) {
                 Text("Manage Projects")
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminArticleDetailPage(
-    uiState: AdminArticleDetailUiState,
-    onBack: () -> Unit,
-    onRetry: () -> Unit,
-    onEdit: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            "Article Details",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        when {
-            uiState.isLoading -> {
-                Text("Loading article details...")
-            }
-
-            uiState.errorMessage != null -> {
-                Text("Failed to load article: ${uiState.errorMessage}")
-
-                Button(onClick = onRetry) {
-                    Text("Retry")
-                }
-            }
-
-            uiState.article != null -> {
-                val article = uiState.article
-
-                Text(
-                    article.title,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-
-                Text("ID: ${article.id}")
-                Text("Slug: ${article.slug}")
-                Text("Summary: ${article.summary}")
-                Text("Status: ${article.status}")
-
-                Text(
-                    "Content",
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Text(article.content)
-
-                Text("Published At: ${article.publishedAt ?: "Not published"}")
-                Text("Created At: ${article.createdAt}")
-                Text("Updated At: ${article.updatedAt}")
-
-                Button(onClick = onEdit) {
-                    Text("Edit Article")
-                }
-            }
-        }
-
-        Button(onClick = onBack) {
-            Text("Back to Articles")
-        }
-    }
-}
-
-@Composable
-private fun ArticlesPage(
-    uiState: ArticlesUiState,
-    onRetry: () -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            "Articles",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        when {
-            uiState.isLoading -> {
-                Text("Loading articles...")
-            }
-
-            uiState.errorMessage != null -> {
-                Text("Failed to load articles: ${uiState.errorMessage}")
-
-                Button(onClick = onRetry) {
-                    Text("Retry")
-                }
-            }
-
-            uiState.articles.isEmpty() -> {
-                Text("No articles available.")
-            }
-
-            else -> {
-                uiState.articles.forEach { article ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            article.title,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
-                        Text(article.summary)
-
-                        Text(
-                            "Published: ${article.publishedAt}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProjectsPage(
-    uiState: ProjectsUiState,
-    onRetry: () -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            "Projects",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        when {
-            uiState.isLoading -> {
-                Text("Loading projects...")
-            }
-
-            uiState.errorMessage != null -> {
-                Text("Failed to load projects: ${uiState.errorMessage}")
-
-                Button(onClick = onRetry) {
-                    Text("Retry")
-                }
-            }
-
-            uiState.projects.isEmpty() -> {
-                Text("No projects available.")
-            }
-
-            else -> {
-                uiState.projects.forEach { project ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            project.title,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
-                        Text(project.description)
-
-                        project.url?.let { url ->
-                            Text("URL: $url")
-                        }
-                    }
-                }
             }
         }
     }
