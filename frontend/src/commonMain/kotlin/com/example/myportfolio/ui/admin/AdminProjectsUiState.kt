@@ -12,5 +12,11 @@ data class AdminProjectsUiState(
     val deletingProjectId: Int? = null,
 
     // Error message when deletion fails.
-    val deleteErrorMessage: String? = null
+    val deleteErrorMessage: String? = null,
+
+    // ID of the project currently being published or unpublished.
+    val changingPublishStatusProjectId: Int? = null,
+
+    // Error message when publishing or unpublishing fails.
+    val publishErrorMessage: String? = null
 )

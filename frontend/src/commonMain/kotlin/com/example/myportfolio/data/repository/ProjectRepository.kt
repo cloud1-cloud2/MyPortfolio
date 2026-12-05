@@ -47,4 +47,16 @@ class ProjectRepository(
         id: Int
     ): ApiResult<Unit> =
         apiClient.deleteAdminProject(id)
+
+    // Admin API: publish a project.
+    suspend fun publishAdminProject(
+        id: Int
+    ): ApiResult<Unit> =
+        apiClient.publishAdminProject(id)
+
+    // Admin API: unpublish a project.
+    suspend fun unpublishAdminProject(
+        id: Int
+    ): ApiResult<Unit> =
+        apiClient.unpublishAdminProject(id)
 }

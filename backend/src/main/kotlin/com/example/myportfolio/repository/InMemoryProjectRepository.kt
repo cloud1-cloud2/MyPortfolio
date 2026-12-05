@@ -12,32 +12,35 @@ class InMemoryProjectRepository : ProjectRepository {
             id = 1,
             title = "My first project",
             description = "A placeholder portfolio project.",
-            url = null
+            url = null,
+            status = "PUBLISHED"
         )
     )
 
     private var nextId = 2L
 
-    // 获取公开项目列表
+    // Public projects: published only
     override suspend fun getProjects(): List<ProjectSummary> {
-        return getAllProjects()
+        return synchronized(projects) {
+            projects.filter { it.status == "PUBLISHED" }
+        }
     }
 
-    // 获取全部项目
+    // Admin: all projects
     override suspend fun getAllProjects(): List<ProjectSummary> {
         return synchronized(projects) {
             projects.toList()
         }
     }
 
-    // 根据 ID 获取项目
+    // Admin: project detail
     override suspend fun getProject(id: Long): ProjectSummary? {
         return synchronized(projects) {
             projects.find { it.id == id }
         }
     }
 
-    // 创建项目
+    // Create: new projects are drafts
     override suspend fun createProject(
         project: ProjectCreateRequest
     ): ProjectSummary {
@@ -46,7 +49,8 @@ class InMemoryProjectRepository : ProjectRepository {
                 id = nextId++,
                 title = project.title,
                 description = project.description,
-                url = project.url
+                url = project.url,
+                status = "DRAFT"
             )
 
             projects.add(newProject)
@@ -54,7 +58,7 @@ class InMemoryProjectRepository : ProjectRepository {
         }
     }
 
-    // 更新项目
+    // Update: preserve publication status
     override suspend fun updateProject(
         id: Long,
         project: ProjectUpdateRequest
@@ -65,8 +69,7 @@ class InMemoryProjectRepository : ProjectRepository {
             if (index == -1) {
                 null
             } else {
-                val updatedProject = ProjectSummary(
-                    id = id,
+                val updatedProject = projects[index].copy(
                     title = project.title,
                     description = project.description,
                     url = project.url
@@ -78,10 +81,46 @@ class InMemoryProjectRepository : ProjectRepository {
         }
     }
 
-    // 删除项目
+    // Delete
     override suspend fun deleteProject(id: Long): Boolean {
         return synchronized(projects) {
             projects.removeAll { it.id == id }
+        }
+    }
+
+    // Publish
+    override suspend fun publishProject(id: Long): ProjectSummary? {
+        return synchronized(projects) {
+            val index = projects.indexOfFirst { it.id == id }
+
+            if (index == -1) {
+                null
+            } else {
+                val updatedProject = projects[index].copy(
+                    status = "PUBLISHED"
+                )
+
+                projects[index] = updatedProject
+                updatedProject
+            }
+        }
+    }
+
+    // Unpublish
+    override suspend fun unpublishProject(id: Long): ProjectSummary? {
+        return synchronized(projects) {
+            val index = projects.indexOfFirst { it.id == id }
+
+            if (index == -1) {
+                null
+            } else {
+                val updatedProject = projects[index].copy(
+                    status = "DRAFT"
+                )
+
+                projects[index] = updatedProject
+                updatedProject
+            }
         }
     }
 }

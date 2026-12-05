@@ -74,8 +74,10 @@ class AdminProjectsViewModel(
      * Delete a project.
      */
     fun deleteProject(id: Int) {
-        // Prevent duplicate delete operations.
-        if (_uiState.value.deletingProjectId != null) {
+        if (
+            _uiState.value.deletingProjectId != null ||
+            _uiState.value.changingPublishStatusProjectId != null
+        ) {
             return
         }
 
@@ -88,7 +90,6 @@ class AdminProjectsViewModel(
             try {
                 when (val result = repository.deleteAdminProject(id)) {
                     is ApiResult.Success -> {
-                        // Refresh the list after successful deletion.
                         refreshProjects()
                     }
 
@@ -108,6 +109,79 @@ class AdminProjectsViewModel(
             } finally {
                 _uiState.value = _uiState.value.copy(
                     deletingProjectId = null
+                )
+            }
+        }
+    }
+
+    /**
+     * Publish a project.
+     */
+    fun publishProject(id: Int) {
+        changePublishStatus(
+            id = id,
+            publish = true
+        )
+    }
+
+    /**
+     * Unpublish a project.
+     */
+    fun unpublishProject(id: Int) {
+        changePublishStatus(
+            id = id,
+            publish = false
+        )
+    }
+
+    /**
+     * Change a project's publish status.
+     */
+    private fun changePublishStatus(
+        id: Int,
+        publish: Boolean
+    ) {
+        if (
+            _uiState.value.changingPublishStatusProjectId != null ||
+            _uiState.value.deletingProjectId != null
+        ) {
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                changingPublishStatusProjectId = id,
+                publishErrorMessage = null
+            )
+
+            try {
+                val result = if (publish) {
+                    repository.publishAdminProject(id)
+                } else {
+                    repository.unpublishAdminProject(id)
+                }
+
+                when (result) {
+                    is ApiResult.Success -> {
+                        refreshProjects()
+                    }
+
+                    is ApiResult.Failure -> {
+                        _uiState.value = _uiState.value.copy(
+                            publishErrorMessage = result.error.toMessage()
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    publishErrorMessage = e.message
+                        ?: "Failed to change project publish status."
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    changingPublishStatusProjectId = null
                 )
             }
         }

@@ -1,3 +1,4 @@
+
 package com.example.myportfolio.repository
 
 import com.example.myportfolio.model.ProjectCreateRequest
@@ -28,4 +29,10 @@ interface ProjectRepository {
     ): ProjectSummary?
 
     suspend fun deleteProject(id: Long): Boolean
+
+    // Project publication
+
+    suspend fun publishProject(id: Long): ProjectSummary?
+
+    suspend fun unpublishProject(id: Long): ProjectSummary?
 }

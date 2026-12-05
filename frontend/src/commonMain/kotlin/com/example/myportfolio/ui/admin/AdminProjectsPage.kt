@@ -30,6 +30,8 @@ fun AdminProjectsPage(
     onViewDetailsClick: (Int) -> Unit,
     onEditClick: (Int) -> Unit,
     onDeleteClick: (Int) -> Unit,
+    onPublishClick: (Int) -> Unit,
+    onUnpublishClick: (Int) -> Unit,
     onRetry: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -73,12 +75,22 @@ fun AdminProjectsPage(
             )
         }
 
+        uiState.publishErrorMessage?.let { message ->
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
         if (uiState.isLoading && uiState.projects.isEmpty()) {
             CircularProgressIndicator()
         } else if (uiState.projects.isEmpty()) {
             Text("No projects found.")
         } else {
             uiState.projects.forEach { project ->
+                val isChangingPublishStatus =
+                    uiState.changingPublishStatusProjectId == project.id
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -92,6 +104,15 @@ fun AdminProjectsPage(
                     Text("Description: ${project.description}")
                     Text("URL: ${project.url ?: "Not provided"}")
 
+                    Text(
+                        text = "Status: ${project.status}",
+                        color = if (project.status == "PUBLISHED") {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary
+                        }
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -99,7 +120,8 @@ fun AdminProjectsPage(
                         OutlinedButton(
                             onClick = {
                                 onViewDetailsClick(project.id)
-                            }
+                            },
+                            enabled = !isChangingPublishStatus
                         ) {
                             Text("View Details")
                         }
@@ -107,7 +129,8 @@ fun AdminProjectsPage(
                         OutlinedButton(
                             onClick = {
                                 onEditClick(project.id)
-                            }
+                            },
+                            enabled = !isChangingPublishStatus
                         ) {
                             Text("Edit")
                         }
@@ -116,7 +139,8 @@ fun AdminProjectsPage(
                             onClick = {
                                 projectToDelete = project
                             },
-                            enabled = uiState.deletingProjectId == null
+                            enabled = uiState.deletingProjectId == null &&
+                                uiState.changingPublishStatusProjectId == null
                         ) {
                             Text(
                                 if (uiState.deletingProjectId == project.id) {
@@ -125,6 +149,35 @@ fun AdminProjectsPage(
                                     "Delete"
                                 }
                             )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (project.status == "PUBLISHED") {
+                                    onUnpublishClick(project.id)
+                                } else {
+                                    onPublishClick(project.id)
+                                }
+                            },
+                            enabled = uiState.changingPublishStatusProjectId == null &&
+                                uiState.deletingProjectId == null
+                        ) {
+                            Text(
+                                when {
+                                    isChangingPublishStatus -> "Processing..."
+                                    project.status == "PUBLISHED" -> "Unpublish"
+                                    else -> "Publish"
+                                }
+                            )
+                        }
+
+                        if (isChangingPublishStatus) {
+                            CircularProgressIndicator()
                         }
                     }
                 }
@@ -161,7 +214,8 @@ fun AdminProjectsPage(
                         onDeleteClick(project.id)
                         projectToDelete = null
                     },
-                    enabled = uiState.deletingProjectId == null
+                    enabled = uiState.deletingProjectId == null &&
+                        uiState.changingPublishStatusProjectId == null
                 ) {
                     Text("Delete")
                 }

@@ -21,31 +21,40 @@ class PostgresProjectRepository(
     private val database: Database
 ) : ProjectRepository {
 
-    // 将数据库记录转换为项目摘要
     private fun ResultRow.toProjectSummary() = ProjectSummary(
         id = this[ProjectsTable.id],
         title = this[ProjectsTable.title],
         description = this[ProjectsTable.description],
-        url = this[ProjectsTable.url]
+        url = this[ProjectsTable.url],
+        status = this[ProjectsTable.status]
     )
 
-    // 获取公开项目列表
+    // Public projects: published only
     override suspend fun getProjects(): List<ProjectSummary> {
-        return getAllProjects()
-    }
-
-    // 获取全部项目
-    override suspend fun getAllProjects(): List<ProjectSummary> {
         return withContext(Dispatchers.IO) {
             transaction(database) {
                 ProjectsTable
                     .selectAll()
+                    .where { ProjectsTable.status eq "PUBLISHED" }
+                    .orderBy(ProjectsTable.id to SortOrder.DESC)
                     .map { it.toProjectSummary() }
             }
         }
     }
 
-    // 根据 ID 获取项目
+    // Admin: all projects
+    override suspend fun getAllProjects(): List<ProjectSummary> {
+        return withContext(Dispatchers.IO) {
+            transaction(database) {
+                ProjectsTable
+                    .selectAll()
+                    .orderBy(ProjectsTable.id to SortOrder.DESC)
+                    .map { it.toProjectSummary() }
+            }
+        }
+    }
+
+    // Admin: project detail
     override suspend fun getProject(id: Long): ProjectSummary? {
         return withContext(Dispatchers.IO) {
             transaction(database) {
@@ -58,7 +67,7 @@ class PostgresProjectRepository(
         }
     }
 
-    // 创建项目
+    // Create: new projects are drafts
     override suspend fun createProject(
         project: ProjectCreateRequest
     ): ProjectSummary {
@@ -68,6 +77,7 @@ class PostgresProjectRepository(
                     it[title] = project.title
                     it[description] = project.description
                     it[url] = project.url
+                    it[status] = "DRAFT"
                 }.resultedValues?.singleOrNull()
                     ?: error("Failed to retrieve the created project")
 
@@ -76,7 +86,7 @@ class PostgresProjectRepository(
         }
     }
 
-    // 更新项目
+    // Update: preserve the existing publication status
     override suspend fun updateProject(
         id: Long,
         project: ProjectUpdateRequest
@@ -104,13 +114,59 @@ class PostgresProjectRepository(
         }
     }
 
-    // 删除项目
+    // Delete
     override suspend fun deleteProject(id: Long): Boolean {
         return withContext(Dispatchers.IO) {
             transaction(database) {
                 ProjectsTable.deleteWhere {
                     ProjectsTable.id eq id
                 } > 0
+            }
+        }
+    }
+
+    // Publish project
+    override suspend fun publishProject(id: Long): ProjectSummary? {
+        return withContext(Dispatchers.IO) {
+            transaction(database) {
+                val updatedRows = ProjectsTable.update(
+                    { ProjectsTable.id eq id }
+                ) {
+                    it[status] = "PUBLISHED"
+                }
+
+                if (updatedRows == 0) {
+                    null
+                } else {
+                    ProjectsTable
+                        .selectAll()
+                        .where { ProjectsTable.id eq id }
+                        .singleOrNull()
+                        ?.toProjectSummary()
+                }
+            }
+        }
+    }
+
+    // Unpublish project
+    override suspend fun unpublishProject(id: Long): ProjectSummary? {
+        return withContext(Dispatchers.IO) {
+            transaction(database) {
+                val updatedRows = ProjectsTable.update(
+                    { ProjectsTable.id eq id }
+                ) {
+                    it[status] = "DRAFT"
+                }
+
+                if (updatedRows == 0) {
+                    null
+                } else {
+                    ProjectsTable
+                        .selectAll()
+                        .where { ProjectsTable.id eq id }
+                        .singleOrNull()
+                        ?.toProjectSummary()
+                }
             }
         }
     }

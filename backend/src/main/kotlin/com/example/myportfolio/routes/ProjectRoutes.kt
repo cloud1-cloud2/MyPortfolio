@@ -101,5 +101,41 @@ fun Route.projectRoutes(
                 call.respond(HttpStatusCode.NotFound)
             }
         }
+
+        // POST /api/admin/projects/{id}/publish
+        post("/api/admin/projects/{id}/publish") {
+            val id = call.parameters["id"]?.toLongOrNull()
+
+            if (id == null) {
+                call.respond(HttpStatusCode.BadRequest)
+                return@post
+            }
+
+            val project = projectService.publishProject(id)
+
+            if (project == null) {
+                call.respond(HttpStatusCode.NotFound)
+            } else {
+                call.respond(project)
+            }
+        }
+
+        // POST /api/admin/projects/{id}/unpublish
+        post("/api/admin/projects/{id}/unpublish") {
+            val id = call.parameters["id"]?.toLongOrNull()
+
+            if (id == null) {
+                call.respond(HttpStatusCode.BadRequest)
+                return@post
+            }
+
+            val project = projectService.unpublishProject(id)
+
+            if (project == null) {
+                call.respond(HttpStatusCode.NotFound)
+            } else {
+                call.respond(project)
+            }
+        }
     }
 }

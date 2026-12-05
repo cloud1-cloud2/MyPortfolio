@@ -1,3 +1,4 @@
+
 package com.example.myportfolio.data.model
 
 import kotlinx.serialization.Serializable
@@ -7,5 +8,6 @@ data class Project(
     val id: Int,
     val title: String,
     val description: String,
-    val url: String?
+    val url: String?,
+    val status: String = "DRAFT"
 )

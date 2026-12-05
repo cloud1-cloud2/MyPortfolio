@@ -221,6 +221,36 @@ class ApiClient(
         }
     }
 
+    // Authenticated POST request: publish a project.
+    suspend fun publishAdminProject(
+        id: Int
+    ): ApiResult<Unit> {
+        return request(requiresAuth = true) { token ->
+            client.post("$baseUrl/api/admin/projects/$id/publish") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer $token"
+                )
+            }
+            Unit
+        }
+    }
+
+    // Authenticated POST request: unpublish a project.
+    suspend fun unpublishAdminProject(
+        id: Int
+    ): ApiResult<Unit> {
+        return request(requiresAuth = true) { token ->
+            client.post("$baseUrl/api/admin/projects/$id/unpublish") {
+                header(
+                    HttpHeaders.Authorization,
+                    "Bearer $token"
+                )
+            }
+            Unit
+        }
+    }
+
     // Unified request handler.
     private suspend fun <T> request(
         requiresAuth: Boolean = false,

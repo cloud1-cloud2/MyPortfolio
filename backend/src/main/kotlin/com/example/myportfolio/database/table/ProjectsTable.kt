@@ -13,5 +13,7 @@ object ProjectsTable : Table("projects") {
 
     val url = text("url").nullable()
 
+    val status = varchar("status", 20).default("DRAFT")
+
     override val primaryKey = PrimaryKey(id)
 }

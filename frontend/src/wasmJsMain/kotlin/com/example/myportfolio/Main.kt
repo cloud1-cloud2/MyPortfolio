@@ -516,6 +516,12 @@ private fun PortfolioApp() {
                                             onDeleteClick = { projectId ->
                                                 adminProjectsViewModel.deleteProject(projectId)
                                             },
+                                            onPublishClick = { projectId ->
+                                                adminProjectsViewModel.publishProject(projectId)
+                                            },
+                                            onUnpublishClick = { projectId ->
+                                                adminProjectsViewModel.unpublishProject(projectId)
+                                            },
                                             onRetry = {
                                                 refreshKey++
                                             },

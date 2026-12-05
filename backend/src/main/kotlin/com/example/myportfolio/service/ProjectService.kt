@@ -44,4 +44,14 @@ class ProjectService(
     suspend fun deleteProject(id: Long): Boolean {
         return projectRepository.deleteProject(id)
     }
+
+    // Project publication
+
+    suspend fun publishProject(id: Long): ProjectSummary? {
+        return projectRepository.publishProject(id)
+    }
+
+    suspend fun unpublishProject(id: Long): ProjectSummary? {
+        return projectRepository.unpublishProject(id)
+    }
 }
