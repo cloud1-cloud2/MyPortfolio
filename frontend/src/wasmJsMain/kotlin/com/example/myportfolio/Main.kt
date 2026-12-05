@@ -1,6 +1,10 @@
 
 package com.example.myportfolio
 
+import com.example.myportfolio.ui.home.FeaturedArticlesSection
+import com.example.myportfolio.ui.home.FeaturedProjectsSection
+import androidx.compose.foundation.layout.FlowRow
+import com.example.myportfolio.ui.home.HeroSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,6 +88,14 @@ private fun PortfolioApp() {
     // Public project detail navigation state.
     var selectedProjectSlug by remember {
         mutableStateOf<String?>(null)
+    }
+
+    var projectDetailReturnPage by remember {
+        mutableStateOf("Projects")
+    }
+
+    var articleDetailReturnPage by remember {
+        mutableStateOf("Home")
     }
 
     // Admin article navigation state.
@@ -252,6 +264,11 @@ private fun PortfolioApp() {
         selectedAdminArticleId
     ) {
         when (selectedPage) {
+            "Home" -> {
+                projectViewModel.loadProjects()
+                articleViewModel.loadArticles()
+            }
+
             "Articles" -> {
                 articleViewModel.loadArticles()
             }
@@ -409,7 +426,53 @@ private fun PortfolioApp() {
 
             when (selectedPage) {
                 "Home" -> {
-                    Text("Welcome! Your personal homepage starts here.")
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(32.dp)
+                    ) {
+                        HeroSection(
+                            onProjectsClick = {
+                                selectedPage = "Projects"
+                            },
+                            onArticlesClick = {
+                                selectedPage = "Articles"
+                            }
+                        )
+
+                        FeaturedProjectsSection(
+                            projects = projectsUiState.projects,
+                            isLoading = projectsUiState.isLoading,
+                            errorMessage = projectsUiState.errorMessage,
+                            onRetry = {
+                                refreshKey++
+                            },
+                            onProjectClick = { slug ->
+                                projectDetailReturnPage = "Home"
+                                selectedProjectSlug = slug
+                                selectedPage = "ProjectDetail"
+                            },
+                            onViewAllClick = {
+                                selectedPage = "Projects"
+                            }
+                        )
+
+                        FeaturedArticlesSection(
+                            articles = articlesUiState.articles,
+                            isLoading = articlesUiState.isLoading,
+                            errorMessage = articlesUiState.errorMessage,
+                            onRetry = {
+                                refreshKey++
+                            },
+                            onArticleClick = { slug ->
+                                articleDetailReturnPage = "Home"
+                                selectedArticleSlug = slug
+                                selectedPage = "ArticleDetail"
+                            },
+                            onViewAllClick = {
+                                selectedPage = "Articles"
+                            }
+                        )
+                    }
                 }
 
                 "Articles" -> {
@@ -418,10 +481,11 @@ private fun PortfolioApp() {
                         onRetry = {
                             refreshKey++
                         },
-                        onArticleClick = { slug ->
-                            selectedArticleSlug = slug
-                            selectedPage = "ArticleDetail"
-                        }
+                    onArticleClick = { slug ->
+                        articleDetailReturnPage = "Articles"
+                        selectedArticleSlug = slug
+                        selectedPage = "ArticleDetail"
+                    }
                     )
                 }
 
@@ -429,7 +493,7 @@ private fun PortfolioApp() {
                     ArticleDetailPage(
                         uiState = articleDetailUiState,
                         onBack = {
-                            selectedPage = "Articles"
+                            selectedPage = articleDetailReturnPage
                         },
                         onRetry = {
                             refreshKey++
@@ -444,6 +508,7 @@ private fun PortfolioApp() {
                             refreshKey++
                         },
                         onProjectClick = { slug ->
+                            projectDetailReturnPage = "Projects"
                             selectedProjectSlug = slug
                             selectedPage = "ProjectDetail"
                         }
@@ -454,7 +519,7 @@ private fun PortfolioApp() {
                     ProjectDetailPage(
                         uiState = projectDetailUiState,
                         onBack = {
-                            selectedPage = "Projects"
+                            selectedPage = projectDetailReturnPage
                         },
                         onRetry = {
                             refreshKey++
@@ -721,8 +786,9 @@ private fun RowNavigation(
     onProjects: () -> Unit,
     onAdmin: () -> Unit
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Button(onClick = onHome) {
             Text("Home")
