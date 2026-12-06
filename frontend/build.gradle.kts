@@ -64,11 +64,14 @@ kotlin {
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(libs.material3)
             implementation(compose.ui)
 
             // Navigation 3
             implementation(libs.navigation3.ui)
+
+            // Material 3 Adaptive + Navigation 3
+            implementation(libs.adaptive.navigation3)
 
             // Ktor Client
             implementation(libs.ktor.client.core)

@@ -1,20 +1,27 @@
-
 package com.example.myportfolio
 
+import com.example.myportfolio.ui.theme.ThemeMode
+import com.example.myportfolio.ui.theme.rememberBrowserThemeSettings
+import androidx.compose.foundation.layout.widthIn
+import com.example.myportfolio.ui.common.PortfolioTopBar
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,17 +79,42 @@ fun main() {
     val body = document.body ?: return
 
     ComposeViewport(body) {
-        MyPortfolioTheme {
-            PortfolioApp()
+        val themeSettings = rememberBrowserThemeSettings()
+
+        MyPortfolioTheme(
+            themeMode = themeSettings.mode,
+            systemDarkTheme = themeSettings.systemDarkTheme
+        ) {
+            PortfolioApp(
+                themeMode = themeSettings.mode,
+                onThemeModeChange = themeSettings.onModeChange
+            )
         }
     }
 }
 
 @Composable
-private fun PortfolioApp() {
+private fun PortfolioApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
     // Navigation 3 state.
     val navigationState = rememberAppNavigationState()
     val currentRoute = navigationState.currentRoute
+
+    val selectedPublicSection = when (currentRoute) {
+        AppRoute.Home -> "home"
+
+        AppRoute.Articles,
+        is AppRoute.ArticleDetail -> "articles"
+
+        AppRoute.Projects,
+        is AppRoute.ProjectDetail -> "projects"
+
+        else -> null
+    }
+
+    val activeAdminResource = currentRoute.adminResourceOrNull()
 
     // Shared application dependencies.
     val appContainer = remember {
@@ -256,9 +288,7 @@ private fun PortfolioApp() {
 
             is AppRoute.AdminArticleDetail -> {
                 if (authUiState.isLoggedIn) {
-                    adminArticleDetailViewModel.loadArticle(
-                        route.articleId
-                    )
+                    adminArticleDetailViewModel.loadArticle(route.articleId)
                 }
             }
 
@@ -371,87 +401,100 @@ private fun PortfolioApp() {
     }
 
     Surface(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            Text(
-                text = "MyPortfolio",
-                style = MaterialTheme.typography.headlineLarge
-            )
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 1360.dp)
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 20.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PortfolioTopBar(
+                    onHome = {
+                        navigationState.navigateToRoot(AppRoute.Home)
+                    },
+                    onArticles = {
+                        navigationState.navigateToRoot(AppRoute.Articles)
+                    },
+                    onProjects = {
+                        navigationState.navigateToRoot(AppRoute.Projects)
+                    },
+                    onAdmin = {
+                        navigationState.navigateToRoot(AppRoute.Admin)
+                    },
+                    selectedSection = selectedPublicSection,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange
+                )
 
-            Text(
-                text = "A personal space for projects, writing, and ideas."
-            )
+                // Synchronize Navigation 3 with browser history.
+                BrowserNavigation(navigationState)
 
-            RowNavigation(
-                onHome = {
-                    navigationState.navigateToRoot(
-                        AppRoute.Home
-                    )
-                },
-                onArticles = {
-                    navigationState.navigateToRoot(
-                        AppRoute.Articles
-                    )
-                },
-                onProjects = {
-                    navigationState.navigateToRoot(
-                        AppRoute.Projects
-                    )
-                },
-                onAdmin = {
-                    navigationState.navigateToRoot(
-                        AppRoute.Admin
+                // The Admin module switcher belongs to the app shell, not each pane.
+                // This keeps it visible exactly once when Adaptive shows list + detail.
+                if (authUiState.isLoggedIn && activeAdminResource != null) {
+                    AdminResourceNavigation(
+                        selectedResource = activeAdminResource,
+                        onArticles = {
+                            navigationState.navigateToRoot(
+                                AppRoute.AdminArticles
+                            )
+                        },
+                        onProjects = {
+                            navigationState.navigateToRoot(
+                                AppRoute.AdminProjects
+                            )
+                        },
+                        onLogout = {
+                            authViewModel.logout()
+                        }
                     )
                 }
-            )
 
-            // Synchronize Navigation 3 with browser history.
-            BrowserNavigation(navigationState)
-
-            // Navigation 3 owns page selection and rendering.
-            AppNavigation(
-                navigationState = navigationState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) { route ->
-
-                // Each destination owns its own scroll container.
-                Column(
+                // Navigation 3 owns page selection and rendering.
+                AppNavigation(
+                    navigationState = navigationState,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    val adminResource = route.adminResourceOrNull()
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .heightIn(min = 0.dp)
+                ) { route ->
 
-                    // Show the Admin resource tabs on management pages.
-                    if (
-                        authUiState.isLoggedIn &&
-                        adminResource != null
+                    // Adaptive Admin list/detail panes own their scroll state.
+                    // Do not wrap them in another verticalScroll here: a scrollable
+                    // child measured by an outer verticalScroll receives an infinite
+                    // max height and Compose throws at runtime.
+                    val isAdminListDetailPane =
+                        route == AppRoute.AdminArticles ||
+                            route is AppRoute.AdminArticleDetail ||
+                            route == AppRoute.AdminProjects ||
+                            route is AppRoute.AdminProjectDetail
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .heightIn(min = 0.dp)
+                            .then(
+                                if (isAdminListDetailPane) {
+                                    Modifier
+                                } else {
+                                    Modifier.verticalScroll(rememberScrollState())
+                                }
+                            )
+                            .padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        AdminResourceNavigation(
-                            selectedResource = adminResource,
-                            onArticles = {
-                                navigationState.navigateToRoot(
-                                    AppRoute.AdminArticles
-                                )
-                            },
-                            onProjects = {
-                                navigationState.navigateToRoot(
-                                    AppRoute.AdminProjects
-                                )
-                            }
-                        )
-                    }
+                        val adminResource = route.adminResourceOrNull()
 
                     // Protected Admin destinations show the login page
                     // when the current session is not authenticated.
@@ -628,9 +671,6 @@ private fun PortfolioApp() {
                                     },
                                     onUnpublishClick = { articleId ->
                                         adminArticlesViewModel.unpublishArticle(articleId)
-                                    },
-                                    onLogout = {
-                                        authViewModel.logout()
                                     }
                                 )
                             }
@@ -643,13 +683,6 @@ private fun PortfolioApp() {
                                     },
                                     onRetry = {
                                         refreshKey++
-                                    },
-                                    onEdit = {
-                                        navigationState.navigate(
-                                            AppRoute.AdminArticleEdit(
-                                                route.articleId
-                                            )
-                                        )
                                     }
                                 )
                             }
@@ -727,9 +760,6 @@ private fun PortfolioApp() {
                                     },
                                     onRetry = {
                                         refreshKey++
-                                    },
-                                    onLogout = {
-                                        authViewModel.logout()
                                     }
                                 )
                             }
@@ -790,6 +820,7 @@ private fun PortfolioApp() {
         }
     }
 }
+}
 
 private fun AppRoute.adminResourceOrNull(): String? =
     when (this) {
@@ -810,58 +841,83 @@ private fun AppRoute.adminResourceOrNull(): String? =
 private fun AdminResourceNavigation(
     selectedResource: String,
     onArticles: () -> Unit,
-    onProjects: () -> Unit
+    onProjects: () -> Unit,
+    onLogout: () -> Unit
 ) {
+    var showLogoutConfirmation by remember {
+        mutableStateOf(false)
+    }
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (selectedResource == "articles") {
-            Button(onClick = onArticles) {
-                Text("Manage Articles")
+        ButtonGroup(
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(
+                    menuState = menuState
+                )
             }
-        } else {
-            OutlinedButton(onClick = onArticles) {
-                Text("Manage Articles")
-            }
+        ) {
+            toggleableItem(
+                checked = selectedResource == "articles",
+                label = "Manage Articles",
+                onCheckedChange = { checked ->
+                    if (checked) onArticles()
+                }
+            )
+
+            toggleableItem(
+                checked = selectedResource == "projects",
+                label = "Manage Projects",
+                onCheckedChange = { checked ->
+                    if (checked) onProjects()
+                }
+            )
         }
 
-        if (selectedResource == "projects") {
-            Button(onClick = onProjects) {
-                Text("Manage Projects")
+        Spacer(Modifier.weight(1f))
+
+        TextButton(
+            onClick = {
+                showLogoutConfirmation = true
             }
-        } else {
-            OutlinedButton(onClick = onProjects) {
-                Text("Manage Projects")
-            }
+        ) {
+            Text("Sign out ↗")
         }
     }
-}
 
-@Composable
-private fun RowNavigation(
-    onHome: () -> Unit,
-    onArticles: () -> Unit,
-    onProjects: () -> Unit,
-    onAdmin: () -> Unit
-) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Button(onClick = onHome) {
-            Text("Home")
-        }
-
-        Button(onClick = onArticles) {
-            Text("Articles")
-        }
-
-        Button(onClick = onProjects) {
-            Text("Projects")
-        }
-
-        Button(onClick = onAdmin) {
-            Text("Admin")
-        }
+    if (showLogoutConfirmation) {
+        AlertDialog(
+            onDismissRequest = {
+                showLogoutConfirmation = false
+            },
+            title = {
+                Text("Sign out of Admin?")
+            },
+            text = {
+                Text("You will return to the Admin login screen.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmation = false
+                        onLogout()
+                    }
+                ) {
+                    Text("Sign out")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirmation = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

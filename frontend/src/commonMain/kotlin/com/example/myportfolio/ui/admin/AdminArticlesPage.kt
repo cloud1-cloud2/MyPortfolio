@@ -1,11 +1,13 @@
-
 package com.example.myportfolio.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,8 +34,7 @@ fun AdminArticlesPage(
     onDeleteClick: (Long) -> Unit,
     onPublishClick: (Long) -> Unit,
     onUnpublishClick: (Long) -> Unit,
-    onRetry: () -> Unit,
-    onLogout: () -> Unit
+    onRetry: () -> Unit
 ) {
     var articleToDelete by remember {
         mutableStateOf<AdminArticleSummary?>(null)
@@ -41,7 +42,8 @@ fun AdminArticlesPage(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -62,7 +64,6 @@ fun AdminArticlesPage(
                 text = message,
                 color = MaterialTheme.colorScheme.error
             )
-
             OutlinedButton(onClick = onRetry) {
                 Text("Retry")
             }
@@ -89,71 +90,64 @@ fun AdminArticlesPage(
             )
         }
 
-        if (uiState.isLoading && uiState.articles.isEmpty()) {
-            CircularProgressIndicator()
-        } else if (uiState.articles.isEmpty()) {
-            Text("No articles found.")
-        } else {
-            uiState.articles.forEach { article ->
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = article.title,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+        when {
+            uiState.isLoading && uiState.articles.isEmpty() -> {
+                CircularProgressIndicator()
+            }
 
-                    Text("Slug: ${article.slug}")
-                    Text("Status: ${article.status}")
-                    Text("Summary: ${article.summary}")
+            uiState.articles.isEmpty() -> {
+                Text("No articles found.")
+            }
 
-                    Row(
+            else -> {
+                uiState.articles.forEach { article ->
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                onViewDetailsClick(article.id)
+                        Text(
+                            text = article.title,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text("Slug: ${article.slug}")
+                        Text("Status: ${article.status}")
+                        Text("Summary: ${article.summary}")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onViewDetailsClick(article.id) }
+                            ) {
+                                Text("View Details")
                             }
-                        ) {
-                            Text("View Details")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                onEditClick(article.id)
+                            OutlinedButton(
+                                onClick = { onEditClick(article.id) }
+                            ) {
+                                Text("Edit")
                             }
-                        ) {
-                            Text("Edit")
+                            OutlinedButton(
+                                onClick = { articleToDelete = article },
+                                enabled = uiState.deletingArticleId == null
+                            ) {
+                                Text(
+                                    if (uiState.deletingArticleId == article.id) {
+                                        "Deleting..."
+                                    } else {
+                                        "Delete"
+                                    }
+                                )
+                            }
                         }
 
-                        OutlinedButton(
-                            onClick = {
-                                articleToDelete = article
-                            },
-                            enabled = uiState.deletingArticleId == null
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                if (uiState.deletingArticleId == article.id) {
-                                    "Deleting..."
-                                } else {
-                                    "Delete"
-                                }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        when (article.status) {
-                            "DRAFT" -> {
-                                Button(
-                                    onClick = {
-                                        onPublishClick(article.id)
-                                    },
+                            when (article.status) {
+                                "DRAFT" -> Button(
+                                    onClick = { onPublishClick(article.id) },
                                     enabled = uiState.processingArticleId == null
                                 ) {
                                     Text(
@@ -164,13 +158,9 @@ fun AdminArticlesPage(
                                         }
                                     )
                                 }
-                            }
 
-                            "PUBLISHED" -> {
-                                OutlinedButton(
-                                    onClick = {
-                                        onUnpublishClick(article.id)
-                                    },
+                                "PUBLISHED" -> OutlinedButton(
+                                    onClick = { onUnpublishClick(article.id) },
                                     enabled = uiState.processingArticleId == null
                                 ) {
                                     Text(
@@ -184,28 +174,16 @@ fun AdminArticlesPage(
                             }
                         }
                     }
+                    HorizontalDivider()
                 }
-
-                HorizontalDivider()
             }
-        }
-
-        Button(
-            onClick = onLogout,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Logout")
         }
     }
 
     articleToDelete?.let { article ->
         AlertDialog(
-            onDismissRequest = {
-                articleToDelete = null
-            },
-            title = {
-                Text("Delete Article?")
-            },
+            onDismissRequest = { articleToDelete = null },
+            title = { Text("Delete Article?") },
             text = {
                 Text(
                     "Are you sure you want to delete \"${article.title}\"? " +
@@ -224,11 +202,7 @@ fun AdminArticlesPage(
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        articleToDelete = null
-                    }
-                ) {
+                TextButton(onClick = { articleToDelete = null }) {
                     Text("Cancel")
                 }
             }
