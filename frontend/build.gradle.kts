@@ -65,6 +65,7 @@ kotlin {
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(libs.material3)
+            implementation(libs.material3.navigation.suite)
             implementation(compose.ui)
 
             // Navigation 3

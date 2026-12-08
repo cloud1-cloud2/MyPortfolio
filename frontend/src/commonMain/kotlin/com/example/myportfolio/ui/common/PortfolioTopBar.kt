@@ -1,4 +1,3 @@
-
 package com.example.myportfolio.ui.common
 
 import androidx.compose.foundation.BorderStroke
@@ -10,22 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,158 +33,101 @@ import androidx.compose.ui.unit.dp
 import com.example.myportfolio.ui.theme.ThemeMode
 
 @Composable
-fun PortfolioTopBar(
+fun PortfolioNavigationHeader(
     onHome: () -> Unit,
-    onArticles: () -> Unit,
-    onProjects: () -> Unit,
-    onAdmin: () -> Unit,
-    selectedSection: String?,
-    themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit
+    modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val compact = maxWidth < 1080.dp
-        val ink = MaterialTheme.colorScheme.onSurface
-        val outline = MaterialTheme.colorScheme.outlineVariant
-        val shape = RoundedCornerShape(22.dp)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val shape = RoundedCornerShape(11.dp)
 
-        Box(
+    BoxWithConstraints(modifier = modifier) {
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 4.dp, bottom = 4.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onHome)
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .matchParentSize()
-                    .offset(x = 4.dp, y = 4.dp)
+                    .size(34.dp)
                     .background(
-                        ink.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.secondaryContainer,
                         shape
                     )
-            )
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
                     .border(
-                        BorderStroke(1.5.dp, outline),
+                        BorderStroke(
+                            1.5.dp,
+                            MaterialTheme.colorScheme.outline
+                        ),
                         shape
                     ),
-                shape = shape,
-                color = MaterialTheme.colorScheme.surface
+                contentAlignment = Alignment.Center
             ) {
-                if (compact) {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = 16.dp,
-                            vertical = 12.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Brand(onClick = onHome)
+                Text(
+                    text = "M",
+                    fontWeight = FontWeight.Black,
+                    color = ink
+                )
+            }
 
-                            Spacer(Modifier.weight(1f))
-
-                            ThemeModeControl(
-                                themeMode = themeMode,
-                                onThemeModeChange = onThemeModeChange
-                            )
-
-                            AdminAction(onClick = onAdmin)
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            PublicNavigationGroup(
-                                selectedSection = selectedSection,
-                                onHome = onHome,
-                                onArticles = onArticles,
-                                onProjects = onProjects
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = 20.dp,
-                                vertical = 10.dp
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Brand(onClick = onHome)
-
-                        Spacer(Modifier.weight(1f))
-
-                        PublicNavigationGroup(
-                            selectedSection = selectedSection,
-                            onHome = onHome,
-                            onArticles = onArticles,
-                            onProjects = onProjects
-                        )
-
-                        Spacer(Modifier.weight(1f))
-
-                        ThemeModeControl(
-                            themeMode = themeMode,
-                            onThemeModeChange = onThemeModeChange
-                        )
-
-                        AdminAction(onClick = onAdmin)
-                    }
-                }
+            if (this@BoxWithConstraints.maxWidth >= 160.dp) {
+                Text(
+                    text = "MYPORTFOLIO",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    color = ink
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PublicNavigationGroup(
-    selectedSection: String?,
-    onHome: () -> Unit,
-    onArticles: () -> Unit,
-    onProjects: () -> Unit
+fun PortfolioNavigationActions(
+    onAdmin: () -> Unit,
+    onSignOut: () -> Unit,
+    isAdminMode: Boolean,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(
-                menuState = menuState
-            )
+    BoxWithConstraints(modifier = modifier) {
+        if (this@BoxWithConstraints.maxWidth < 150.dp) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeModeControl(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange
+                )
+
+                CompactNavigationAction(
+                    label = if (isAdminMode) "↗" else "A",
+                    onClick = if (isAdminMode) onSignOut else onAdmin
+                )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ThemeModeControl(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange
+                )
+
+                if (isAdminMode) {
+                    TextButton(onClick = onSignOut) {
+                        Text("SIGN OUT")
+                    }
+                } else {
+                    AdminAction(onClick = onAdmin)
+                }
+            }
         }
-    ) {
-        toggleableItem(
-            checked = selectedSection == "home",
-            label = "Home",
-            onCheckedChange = { checked ->
-                if (checked) onHome()
-            }
-        )
-
-        toggleableItem(
-            checked = selectedSection == "articles",
-            label = "Articles",
-            onCheckedChange = { checked ->
-                if (checked) onArticles()
-            }
-        )
-
-        toggleableItem(
-            checked = selectedSection == "projects",
-            label = "Projects",
-            onCheckedChange = { checked ->
-                if (checked) onProjects()
-            }
-        )
     }
 }
 
@@ -199,9 +136,7 @@ private fun ThemeModeControl(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit
 ) {
-    var expanded by remember {
-        mutableStateOf(false)
-    }
+    var expanded by remember { mutableStateOf(false) }
 
     Box {
         Surface(
@@ -213,9 +148,7 @@ private fun ThemeModeControl(
             )
         ) {
             IconButton(
-                onClick = {
-                    expanded = true
-                },
+                onClick = { expanded = true },
                 modifier = Modifier.size(40.dp)
             ) {
                 Text(
@@ -228,22 +161,14 @@ private fun ThemeModeControl(
 
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = {
-                expanded = false
-            }
+            onDismissRequest = { expanded = false }
         ) {
             ThemeMode.entries.forEach { mode ->
                 DropdownMenuItem(
-                    text = {
-                        Text(mode.label)
-                    },
-                    leadingIcon = {
-                        Text(mode.symbol)
-                    },
+                    text = { Text(mode.label) },
+                    leadingIcon = { Text(mode.symbol) },
                     trailingIcon = if (themeMode == mode) {
-                        {
-                            Text("✓")
-                        }
+                        { Text("✓") }
                     } else {
                         null
                     },
@@ -258,49 +183,25 @@ private fun ThemeModeControl(
 }
 
 @Composable
-private fun Brand(
+private fun CompactNavigationAction(
+    label: String,
     onClick: () -> Unit
 ) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(11.dp)
-
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
     ) {
         Box(
-            modifier = Modifier
-                .size(34.dp)
-                .background(
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    shape
-                )
-                .border(
-                    BorderStroke(
-                        1.5.dp,
-                        MaterialTheme.colorScheme.outline
-                    ),
-                    shape
-                ),
+            modifier = Modifier.size(40.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "M",
-                fontWeight = FontWeight.Black,
-                color = ink
+                text = label,
+                fontWeight = FontWeight.Bold
             )
         }
-
-        Text(
-            text = "MYPORTFOLIO",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            color = ink
-        )
     }
 }
 
@@ -313,21 +214,22 @@ private fun AdminAction(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .height(40.dp)
-            .border(
-                BorderStroke(
-                    1.5.dp,
-                    MaterialTheme.colorScheme.outline
-                ),
-                shape
+        modifier = Modifier.border(
+            BorderStroke(
+                1.5.dp,
+                MaterialTheme.colorScheme.outline
             ),
+            shape
+        ),
         shape = shape,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = ink
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(
+                horizontal = 14.dp,
+                vertical = 10.dp
+            ),
             contentAlignment = Alignment.Center
         ) {
             Text(

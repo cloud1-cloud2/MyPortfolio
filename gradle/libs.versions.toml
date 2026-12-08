@@ -68,3 +68,4 @@ adaptive-navigation3 = { module = "org.jetbrains.compose.material3.adaptive:adap
 
 # Compose Multiplatform Material 3 1.13.0
 material3 = { module = "org.jetbrains.compose.material3:material3", version = "1.13.0" }
+material3-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version = "1.13.0" }
